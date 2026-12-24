@@ -2,22 +2,23 @@
 // 8. RENDU
 // ============================================================
 const PRESETS=[
- {id:'crepuscule',nom:'Crépuscule sur le fjord',sun:[-.80,.30,.34],sunC:[3.5,2.05,1.02],exp:.74,sky:[.27,.33,.45],fog:.0056,gnd:[.115,.09,.07],snow:0,fogC:[.36,.285,.26],scat:.9,wind:[.9,.35,.9],wet:1,zen:[.085,.15,.29],cloud:.40,glow:[1,.38,.09],gi:.12,wea:'cendre',weaN:260},
- {id:'neige',nom:'La plaine blanche',sun:[.45,.42,-.55],sunC:[1.55,1.44,1.34],exp:.62,sky:[.38,.44,.54],fog:.0115,gnd:[.20,.21,.24],snow:.90,fogC:[.40,.45,.52],scat:.5,wind:[.8,-.5,1.35],wet:.35,zen:[.17,.22,.31],cloud:.30,glow:[1,.4,.1],gi:.05,wea:'neige',weaN:900},
- {id:'nuit',nom:'La nuit des brasiers',sun:[-.42,.55,-.62],sunC:[.60,.80,1.22],exp:.98,sky:[.066,.088,.150],fog:.0080,gnd:[.045,.034,.030],snow:0,fogC:[.040,.042,.066],scat:.6,wind:[-.7,.4,1.0],wet:1,zen:[.006,.011,.030],cloud:.46,glow:[1.3,.44,.09],gi:.36,wea:'braise',weaN:480}];
+ {id:'crepuscule',nom:'Crépuscule sur le fjord',sun:[-.80,.30,.34],sunC:[3.3,1.98,1.05],exp:.72,sky:[.27,.33,.45],fog:.0056,gnd:[.115,.09,.07],snow:0,fogC:[.36,.285,.26],scat:.9,wind:[.9,.35,.9],wet:1,zen:[.085,.15,.29],cloud:.40,glow:[1,.38,.09],gi:.12,wea:'cendre',weaN:300,fire:1.5,mist:1,son:'feu'},
+ {id:'neige',nom:'La plaine blanche',sun:[.45,.42,-.55],sunC:[1.55,1.44,1.34],exp:.62,sky:[.38,.44,.54],fog:.0115,gnd:[.20,.21,.24],snow:.90,fogC:[.40,.45,.52],scat:.5,wind:[.8,-.5,1.35],wet:.35,zen:[.17,.22,.31],cloud:.30,glow:[1,.4,.1],gi:.05,wea:'neige',weaN:1100,fire:1.1,mist:.9,son:'vent'},
+ {id:'nuit',nom:'La nuit des brasiers',sun:[-.42,.55,-.62],sunC:[.60,.80,1.22],exp:.98,sky:[.066,.088,.150],fog:.0080,gnd:[.045,.034,.030],snow:0,fogC:[.040,.042,.066],scat:.6,wind:[-.7,.4,1.0],wet:1,zen:[.006,.011,.030],cloud:.46,glow:[1.3,.42,.09],gi:.19,wea:'braise',weaN:620,fire:3.0,mist:1,son:'feu'},
+ {id:'orage',nom:'L’orage de Thor',sun:[-.55,.50,.30],sunC:[1.10,1.20,1.38],exp:1.0,sky:[.150,.180,.235],fog:.0115,gnd:[.060,.062,.066],snow:0,fogC:[.135,.155,.185],scat:.35,wind:[.9,-.4,1.7],wet:1.35,zen:[.040,.052,.075],cloud:.20,glow:[1.2,.42,.09],gi:.10,wea:'pluie',weaN:1300,fire:1.7,mist:.8,rain:1,son:'pluie'}];
 const TIERS={
- haut:{px:1.75e6,ms:4,sh:2048,shells:7,grass:6500,bloom:1,lod:[8.5,24],l0:8,crowd:64,low:0,lodMul:1},
- moyen:{px:1.15e6,ms:4,sh:1536,shells:5,grass:4200,bloom:1,lod:[6,18],l0:4,crowd:44,low:0,lodMul:.8},
- bas:{px:.62e6,ms:0,sh:1024,shells:0,grass:1600,bloom:0,lod:[4,12],l0:2,crowd:20,low:1,lodMul:.6}};
+ haut:{px:1.75e6,ms:4,sh:2048,shells:7,grass:6500,bloom:1,lod:[8.5,24],l0:8,crowd:84,low:0,lodMul:1},
+ moyen:{px:1.15e6,ms:4,sh:1536,shells:5,grass:4200,bloom:1,lod:[6,18],l0:4,crowd:56,low:0,lodMul:.8},
+ bas:{px:.62e6,ms:0,sh:1024,shells:0,grass:1600,bloom:0,lod:[4,12],l0:2,crowd:24,low:1,lodMul:.6}};
 class Inst{constructor(st,cap){this.st=st;this.d=new Float32Array(st*cap);this.n=0;this.cap=cap}
   push(){if(this.n>=this.cap)return-1;return this.st*this.n++}}
 const R={P:{},tier:'moyen',Q:TIERS.moyen,scale:1,W:0,H:0,preset:PRESETS[0],time:0};
-R.chars=ARCH.map(()=>[new Inst(12,24),new Inst(12,40),new Inst(12,90)]);
+R.chars=ARCH.map(()=>[new Inst(12,24),new Inst(12,40),new Inst(12,130)]);
 R.shad=ARCH.map(()=>new Inst(12,48));
 R.rigid={};for(const k of['axe','spear','dane','sword','shield','shieldL','arrow'])R.rigid[k]=new Inst(20,k==='arrow'?110:80);
-R.parts=new Inst(8,900);R.marks=new Inst(8,48);R.splats=new Inst(4,90);
+R.parts=new Inst(8,1100);R.marks=new Inst(8,48);R.splats=new Inst(4,90);
 R.trail={d:new Float32Array(8*600),n:0};
-const NROW=56,BONES=new Float32Array(NB*3*4*NROW);
+const NROW=62,BONES=new Float32Array(NB*3*4*NROW);
 
 function buildSet(lo){const P=R.P,d=lo?'#define LOWQ\n':'',s=lo?'L':'';if(P['skin'+s])return; // jeu de shaders complet ou allégé
   P['skin'+s]=program(VS_SKIN,FS_SURF,d+'#define TWOSIDE\n');P['rigid'+s]=program(VS_RIGID,FS_SURF,d+'#define TWOSIDE\n');P['terr'+s]=program(VS_TERR,FS_TERR,d);P['grass'+s]=program(VS_GRASS,FS_GRASS,d)}
@@ -30,15 +31,19 @@ function buildPrograms(){const P=R.P;buildSet(R.wantLow?1:0);
 function tex2D(w,h,ifmt,fmt,type,filt,unit){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+(unit??7));gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,fmt,type,null);
   for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,filt);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return t}
 const fbo=t=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);if(t)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f};
+// foyers sur le champ de bataille : x, z, taille
+const CAMPS=[[-14,8,1.15],[14,-5,1],[-8.5,-21,.9],[18,16,1.2],[1.5,25,1.1],[-23,-5,1.1],[25,2,1]];
 function initTargets(){ // textures et tampons fixes
   R.boneTex=tex2D(NB*3,NROW,gl.RGBA32F,gl.RGBA,gl.FLOAT,gl.NEAREST,UNITS.uBones);
   R.bloodTex=tex2D(1024,1024,gl.R8,gl.RED,gl.UNSIGNED_BYTE,gl.LINEAR,UNITS.uBlood);R.bloodF=fbo(R.bloodTex);
-  R.instB=gl.createBuffer();R.ubo=gl.createBuffer();R.uf=new Float32Array(116);gl.bindBuffer(gl.UNIFORM_BUFFER,R.ubo);gl.bufferData(gl.UNIFORM_BUFFER,464,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,R.ubo);
+  R.instB=gl.createBuffer();R.ubo=gl.createBuffer();R.uf=new Float32Array(136);R.flash=0;R.rage=0;R.lens=0;R.lensN=0;gl.bindBuffer(gl.UNIFORM_BUFFER,R.ubo);gl.bufferData(gl.UNIFORM_BUFFER,544,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,R.ubo);
   R.empty=gl.createVertexArray();R.pvao=gl.createVertexArray();R.trB=gl.createBuffer();R.tvao=gl.createVertexArray();
   gl.bindVertexArray(R.tvao);gl.bindBuffer(gl.ARRAY_BUFFER,R.trB);gl.bufferData(gl.ARRAY_BUFFER,R.trail.d.byteLength,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,4,gl.FLOAT,false,32,0);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,16);gl.bindVertexArray(null);
   // feux
   const F=[],fx=(x,z,s,n)=>{for(let i=0;i<n;i++)F.push(x+rnd(-2.4,2.4)*s,ground(x,z)+rnd(.4,4)*s,z+rnd(-3.4,3.4)*s,rnd(.8,1.7)*s,0,rnd(),rnd(.7,1.4)*s,0)},sm=(x,z,s,n)=>{for(let i=0;i<n;i++)F.push(x,ground(x,z)+2,z,1.9*s,1,(i+rnd(.5))/n,1,0)};
-  const S=[[56,30,1],[62,6,1.05],[47,52,.9],[74,24,1.1]];for(const[x,z,s]of S)sm(x,z,s,9);for(const[x,z,s]of S)fx(x,z,s,15);R.fire=new Float32Array(F)}
+  const S=[[56,30,1],[62,6,1.05],[47,52,.9],[74,24,1.1]];for(const[x,z,s]of S)sm(x,z,s,9);for(const[x,z,s]of S)fx(x,z,s,15);R.camps=CAMPS.map(([x,z,k])=>{for(let i=0;i<5;i++)F.push(x+rnd(-.75,.75)*k,ground(x,z)+.15,z+rnd(-.6,.6)*k,rnd(.38,.62)*k,0,rnd(),.62*k,0);for(let i=0;i<4;i++)F.push(x,ground(x,z)+.4,z,.62*k,1,(i+rnd(.5))/4,1,0);return[x,ground(x,z)+1.05,z,k]});
+  R.camps.push([54,3,30,3.2],[60,3,7,3.2]);
+  R.mistO=F.length/8;for(let i=0;i<15;i++)F.push(rnd(84),0,rnd(84),rnd(8,13),2,rnd(),rnd(.9),0);R.fire=new Float32Array(F)}
 function clearBlood(){gl.bindFramebuffer(gl.FRAMEBUFFER,R.bloodF);gl.viewport(0,0,1024,1024);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)}
 function setTier(n){R.tier=n;R.Q=TIERS[n];const Q=R.Q;buildSet(Q.low);for(const p of GLX.progs)if(!p.ready)finish(p);
   if(R.shTex){gl.deleteTexture(R.shTex);gl.deleteFramebuffer(R.shF)}
@@ -62,7 +67,7 @@ const bindT=(u,t)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D
 function instAttribs(st,n,off,div=1){gl.bindBuffer(gl.ARRAY_BUFFER,R.instB);for(let i=0;i<n;i++){gl.enableVertexAttribArray(5+i);gl.vertexAttribPointer(5+i,4,gl.FLOAT,false,st*4,off+i*16);gl.vertexAttribDivisor(5+i,div)}}
 function drawMesh(m,count,start=0,num=m.n){if(!count||!num)return;gl.drawElementsInstanced(gl.TRIANGLES,num,m.it,start*m.is,count);GLX.calls++;GLX.tris+=num/3*count}
 const mV=new Float32Array(16),mP=new Float32Array(16),mVP=new Float32Array(16),mI=new Float32Array(16),mSV=new Float32Array(16),mSP=new Float32Array(16),mS=new Float32Array(16);
-R.IB=new Float32Array(26000);
+R.IB=new Float32Array(34000);
 function render(S){
   const Q=R.Q,P=R.P,c=S.cam,pr=R.preset,lo=Q.low?'L':'';GLX.calls=0;GLX.tris=0;
   const rw=max(2,round(R.W*R.scale)),rh=max(2,round(R.H*R.scale));
@@ -75,7 +80,9 @@ function render(S){
   const u=R.uf;u.set(mVP,0);u.set(mS,16);u.set(mI,32);const s4=(o,a,b,d,e)=>{u[o]=a;u[o+1]=b;u[o+2]=d;u[o+3]=e};
   s4(48,c.x,c.y,c.z,R.time);s4(52,sx,sy,sz,1/Q.sh);s4(56,...pr.sunC,pr.exp);s4(60,...pr.sky,pr.fog);s4(64,...pr.gnd,pr.snow);s4(68,...pr.fogC,pr.scat);
   const wl=1/hypot(pr.wind[0],pr.wind[1]);s4(72,pr.wind[0]*wl,pr.wind[2]*(.8+.35*sin(R.time*.5)+.15*sin(R.time*1.7)),pr.wind[1]*wl,pr.wet);
-  s4(76,...pr.zen,pr.cloud);s4(80,...pr.glow,pr.gi*(1+.08*sin(R.time*9)+.06*sin(R.time*14.3)));u.set(S.push,84);
+  const ec=R.flash;if(ec>.01){u[60]+=ec*.55;u[61]+=ec*.65;u[62]+=ec*.85;u[68]+=ec*.25;u[69]+=ec*.30;u[70]+=ec*.38}s4(76,...pr.zen,pr.cloud);s4(80,...pr.glow,pr.gi*(1+.08*sin(R.time*9)+.06*sin(R.time*14.3)));u.set(S.push,84);
+  {const L=R.camps,fxx=S.focus[0],fzz=S.focus[2],t=R.time;for(const l of L)l[4]=hypot(l[0]-fxx,l[2]-fzz)-(l[3]>2?14:0);L.sort((a,b)=>a[4]-b[4]);for(let i=0;i<4;i++){const l=L[i],k=pr.fire*l[3]*(.86+.13*sin(t*11+l[0])+.10*sin(t*17.3+l[2])+.06*sin(t*31));s4(116+i*4,l[0]+.05*sin(t*9),l[1],l[2]+.05*sin(t*13),k)}}
+  s4(132,ec,pr.rain||0,R.rage,0);
   gl.bindBuffer(gl.UNIFORM_BUFFER,R.ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,u);
   gl.activeTexture(gl.TEXTURE0+UNITS.uBones);gl.bindTexture(gl.TEXTURE_2D,R.boneTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NB*3,NROW,gl.RGBA,gl.FLOAT,BONES);
   // --- toutes les instances dans un seul tampon ---
@@ -114,10 +121,10 @@ function render(S){
   // --- transparences (couleurs prémultipliées, le canal alpha garde la clarté du ciel) ---
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   gl.bindVertexArray(R.pvao);
-  useP(P.fire);instAttribs(8,2,fo);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,R.fire.length/8);GLX.calls++;
+  useP(P.fire);instAttribs(8,2,fo);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,R.mistO+(Q.low?0:(Q.l0>4?15:9)*pr.mist|0));GLX.calls++;
   if(R.trail.n){gl.bindBuffer(gl.ARRAY_BUFFER,R.trB);gl.bufferSubData(gl.ARRAY_BUFFER,0,R.trail.d.subarray(0,R.trail.n*8));useP(P.trail);gl.bindVertexArray(R.tvao);gl.drawArrays(gl.TRIANGLES,0,R.trail.n);gl.bindVertexArray(R.pvao);GLX.calls++}
   if(R.parts.n){useP(P.part);instAttribs(8,2,R.parts.off);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,R.parts.n);GLX.calls++}
-  U=useP(P.wea);gl.uniform4f(U.uWea,pr.wea==='neige'?0:1,0,rh,0);gl.bindVertexArray(R.empty);gl.drawArrays(gl.POINTS,0,Q.low?pr.weaN*.4|0:pr.weaN);GLX.calls++;
+  U=useP(P.wea);gl.uniform4f(U.uWea,pr.rain?2:pr.wea==='neige'?0:1,0,rh,0);gl.bindVertexArray(R.empty);gl.drawArrays(pr.rain?gl.LINES:gl.POINTS,0,2*((Q.low?pr.weaN*.45:pr.weaN)/2|0));GLX.calls++;
   if(R.marks.n){U=useP(P.mark);gl.uniform4f(U.uRes,rw,rh,0,rh/420);gl.bindVertexArray(R.pvao);instAttribs(8,2,R.marks.off);gl.disable(gl.DEPTH_TEST);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,R.marks.n);gl.enable(gl.DEPTH_TEST);GLX.calls++}
   gl.disable(gl.BLEND);gl.depthMask(true);
   // --- résolution et post-traitement ---
@@ -128,6 +135,6 @@ function render(S){
     const qx=mVP[0]*sx+mVP[4]*sy+mVP[8]*sz,qy=mVP[1]*sx+mVP[5]*sy+mVP[9]*sz,qw=mVP[3]*sx+mVP[7]*sy+mVP[11]*sz;
     if(qw>.05){const X=qx/qw*.5+.5,Y=qy/qw*.5+.5;ray=smooth(1.5,.55,hypot(X-.5,Y-.5))*smooth(.05,.35,qw);if(ray>.01){U=useP(P.rays);bindT(5,R.bT[0]);gl.uniform4f(U.uP,X,Y,1,0);gl.bindFramebuffer(gl.FRAMEBUFFER,R.bF[3]);tri()}}
     bindT(6,R.bT[2]);bindT(7,R.bT[3])}
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,R.W,R.H);U=useP(P[Q.bloom?'final':'finalL']);bindT(5,R.scT);gl.uniform4f(U.uP,ux,uy,0,0);gl.uniform4f(U.uQ,S.slow,S.hurt,S.fade,(R.time*60)%97);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,R.W,R.H);U=useP(P[Q.bloom?'final':'finalL']);bindT(5,R.scT);gl.uniform4f(U.uP,ux,uy,0,0);gl.uniform4f(U.uQ,S.slow,S.hurt,S.fade,(R.time*60)%97);gl.uniform4f(U.uS,R.lens,R.rage*(.86+.14*sin(R.time*9)),0,R.lensN);
   if(U.uR)gl.uniform4f(U.uR,pr.sunC[0]*.10*ray,pr.sunC[1]*.10*ray,pr.sunC[2]*.10*ray,0);tri();
   bindT(5,null);bindT(6,null);bindT(7,null)}

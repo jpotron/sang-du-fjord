@@ -68,10 +68,21 @@ const FRAME=`layout(std140) uniform Frame{
  vec4 uZen;   // couleur du zénith, w couverture nuageuse
  vec4 uGlow;  // lueur des incendies rgb, w intensité
  vec4 uPush[8]; // personnages qui couchent l'herbe
+ vec4 uFire[4]; // foyers proches : position, force
+ vec4 uStorm;   // x éclair, y pluie, z furie
 };`;
 const HEAD=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp sampler2D;
 ${FRAME}
+// lumière chaude et vacillante des feux du champ de bataille
+vec3 fireL(vec3 p,vec3 N){vec3 c=vec3(0);
+#ifdef LOWQ
+ for(int i=0;i<2;i++){
+#else
+ for(int i=0;i<4;i++){
+#endif
+  vec3 d=uFire[i].xyz-p;float q=dot(d,d);c+=uFire[i].w*max(dot(N,d)*inversesqrt(q+.01)*.65+.35,0.)/(1.+q*.42)*smoothstep(170.,40.,q);}
+ return c*vec3(1.9,.66,.17);}
 float hgt(vec2 p){
  float r=length(p);
  float h=.34*sin(p.x*.071+1.3)*cos(p.y*.063)+.16*sin(p.x*.17+p.y*.11)+.07*sin(p.y*.31-p.x*.13+2.);
@@ -175,7 +186,8 @@ function detailHeights(){
       for(let i=-1;i<=1;i++){const X=floor(cx)+i+.5,dx=cx-X,dy=(y0-r-.5)/1.15,l=hypot(dx,dy);
         const t=1-abs(l-.44)/.17;if(t>0)h=max(h,sqrt(t)*(.72+.28*(dy>0?1:.55)))}}return h};
   return[
-    (u,v)=>{const s=32,x=u*s,y=v*s,k=(floor(x)+floor(y))&1,p=k?abs(sin(x*PI)):abs(sin(y*PI));return[.45*p+.3*f(a,u,v,8,4)+.12*b(u*64,v*64,64),.35+.6*f(c,u,v,4,4)]},
+    (u,v)=>{const s=40,x=u*s,y=v*s,k=(floor(x)+floor(y))&1,p=k?abs(sin(x*PI)):abs(sin(y*PI)); // laine tissée et froissée
+      const w=f(b,u,v,2,2)*.35,r=1-abs(b((u+w)*6,(v+w*.6)*2,2)*2-1),q=1-abs(c((u-w)*8,(v+w)*4,4)*2-1);return[.20*p+.62*r*r+.42*q*q+.12*f(a,u,v,8,3),.30+.38*f(c,u,v,4,4)+.34*r]},
     (u,v)=>{const h=ring(u,v);return[h,.25+.75*h]},
     (u,v)=>{const w=f(a,u,v,12,4),k=abs(f(b,u,v,7,3)*2-1);return[.6*w+.5*min(k*3,1),.35+.65*f(c,u,v,5,5)]},
     (u,v)=>{const w=f(a,u,v,3,2)*.12;const h=.5*b((u+w)*64,v*4,64)*1+.5*c((u+w)*32,v*2,32);return[h*1.3,.25+.85*h]},
@@ -189,7 +201,7 @@ function* detailTexture(){
   const S=256,F=detailHeights(),t=gl.createTexture();
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);
   gl.texStorage3D(gl.TEXTURE_2D_ARRAY,9,gl.RGBA8,S,S,F.length);
-  const amp=[1.6,3.2,2,2.6,1.1,.9,2.2,3.4,3.2,3.4];
+  const amp=[1.9,3.2,2,2.6,1.1,.9,2.2,3.4,3.2,3.4];
   for(let l=0;l<F.length;l++){
     const H=new Float32Array(S*S),W=new Float32Array(S*S),d=new Uint8Array(S*S*4);
     for(let y=0,i=0;y<S;y++)for(let x=0;x<S;x++,i++){const q=F[l](x/S,y/S);H[i]=q[0];W[i]=q[1]}
@@ -207,7 +219,7 @@ function* detailTexture(){
 // ---- matières : [couche, échelle, rugosité, métal], [relief, teinte d'équipe, diffusion, -] ----
 const MAT={SKIN:0,CLOTH:1,CLOTH2:2,MAIL:3,LEATHER:4,FUR:5,HAIR:6,IRON:7,WOOD:8,SCALE:9,EYE:10,GOLD:11,SHIELD:12,BANNER:13,ROCK:14,THATCH:15,PINE:16,EMBER:17};
 const MATT=new Float32Array([
- 4,5,.52,0,  .5,0,.3,0,     0,6,.92,0, .8,1,.15,0,    0,6,.9,0, .8,0,.15,0,    1,7,.42,.85, 1.25,0,0,0,
+ 4,5,.52,0,  .5,0,.3,0,     0,3.1,.92,0, .95,1,.12,0,    0,3.4,.9,0, .95,0,.12,0,    1,7,.42,.85, 1.25,0,0,0,
  2,4,.55,0,  .9,0,.05,0,    3,3.2,.95,0,1.3,0,.35,0,   3,4,.55,0, 1.2,0,.2,0,   5,3,.34,.95, .8,0,0,0,
  6,2.2,.7,0, .9,0,0,0,      7,4.2,.42,.8,1.2,0,0,0,    4,1,.12,0, 0,0,0,0,      5,3,.3,1, .7,0,0,0,
  6,1.6,.62,0,.9,0,0,0,      0,2,.9,0, .6,1,.5,0,       9,.45,.85,0,1.4,0,0,0,   3,.8,.95,0,1.6,0,.1,0,
