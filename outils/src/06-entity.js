@@ -28,7 +28,7 @@ class Fighter{
     let two=this.baseName==='dane'?-.36:0,roll=0;
     if(this.clip){const C=_C,cl=this.clip;let t=this.ct;if(cl.loop)t%=cl.d;sample(C,cl,t);
       if(!cl.full){const w=(cl.lunge?smooth(cl.d*.62,cl.d,this.ct):1)*wk;for(const i of FEET)C[i]=lerp(C[i],T[i],w);C[1]=lerp(C[1],min(C[1],T[1]),w)}
-      if(cl.name==='kick'||cl.fist||cl.grab||cl.name[0]==='h'||cl===CLIPS.stun||cl===CLIPS.bash||cl===CLIPS.charge||cl===CLIPS.blk){ // garde l'arme telle que tenue
+      if(cl.arr||cl.grab||cl.name[0]==='h'||cl===CLIPS.stun||cl===CLIPS.bash||cl===CLIPS.charge||cl===CLIPS.blk){ // garde l'arme telle que tenue
         if(this.baseName==='spear'){C[14]=lerp(C[14],.1,.7);C[15]=lerp(C[15],.55,.6);C[16]=lerp(C[16],.8,.6)}}
       if(cl.full)for(let i=0;i<NP;i++)T[i]=C[i];else T.set(C);
       if(cl.roll){const u=clamp((this.ct-cl.roll[0])/(cl.roll[1]-cl.roll[0]));roll=u*u*(3-2*u)*.4+u*.6;roll*=TAU;if(this.ct>=cl.roll[1])roll=0}
@@ -71,12 +71,12 @@ const WHITE=[1,1,1];
 let L0N=0;
 function drawFighter(e,cam,lodM){
   const d=hypot(e.x-cam.x,e.z-cam.z),Q=R.Q;let l=d<Q.lod[0]?0:d<Q.lod[1]?1:2;if(e.isPlayer)l=0;else if(l===0&&(L0N>=Q.l0))l=1;else if(l===0)L0N++;
-  const w=(I)=>{const o=I.push();if(o<0)return;const a=I.d;a[o]=e.x;a[o+1]=e.gy+e.h;a[o+2]=e.z;a[o+3]=e.vyaw;a[o+4]=e.row;a[o+5]=e.scale;a[o+6]=e.blood*min(1,BL.k);a[o+7]=e.flash;a[o+8]=e.tint[0];a[o+9]=e.tint[1];a[o+10]=e.tint[2];a[o+11]=e.seed};
+  const w=(I)=>{const o=I.push();if(o<0)return;const a=I.d;a[o]=e.x;a[o+1]=e.gy+e.h;a[o+2]=e.z;a[o+3]=e.vyaw;a[o+4]=e.row;a[o+5]=e.scale;a[o+6]=e.blood*min(1,BL.k);a[o+7]=e.flash+(e.isPlayer?0:e.team?10:20);a[o+8]=e.tint[0];a[o+9]=e.tint[1];a[o+10]=e.tint[2];a[o+11]=e.seed};
   if(!e.hid)w(R.chars[e.arch][l]);if(d<26)w(R.shad[e.arch]);if(e.hid){e.wpos=e.wp?e.joint(10):null;return}
   const K=e.K,s=e.scale;
   if(e.wp){const p=e.joint(10),Y=e.dir(K.w[0],K.w[1],K.w[2]),Z=e.dir(K.e[0],K.e[1],K.e[2]);pushRigid(e.wp,p,Y,Z,s,WHITE,e.bw,e.glint||0,e.seed);e.wpos=p;e.wdir=Y}
   if(e.dual){const p=e.joint(7),Y=e.dir(K.n[0],K.n[1],K.n[2]);pushRigid('axe',p,Y,e.dir(K.D[2],K.D[5]-.4,K.D[8]),s,WHITE,e.bw,0,e.seed)}
-  else if(e.shield){const n=K.n,J=K.J,p=e.pt(J[21]+n[0]*.055,J[22]+n[1]*.055,J[23]+n[2]*.055);let u=[-n[1]*n[0],1-n[1]*n[1],-n[1]*n[2]];if(u[1]<.1)u=[n[1],0,0.01];const q=hypot(...u);u=u.map(x=>x/q);pushRigid(d>15?'shieldL':'shield',p,e.dir(...u),e.dir(...n),s*(e.isPlayer?1.02:1),e.shT||e.tint,e.bs||0,e.shF||0,e.seed,e.pat)}
+  else if(e.shield){const n=K.n,J=K.J,p=e.pt(J[21]+n[0]*.055,J[22]+n[1]*.055,J[23]+n[2]*.055);let u=[-n[1]*n[0],1-n[1]*n[1],-n[1]*n[2]];if(u[1]<.1)u=[n[1],0,0.01];const q=hypot(...u);u=u.map(x=>x/q);pushRigid(d>15?'shieldL':'shield',p,e.dir(...u),e.dir(...n),s*(e.isPlayer?1.02:1),e.shT||e.tint,e.bs||0,(e.shF||0)+(e.team?10:20),e.seed,e.pat)}
   if(e.back){const C=K.C,J=K.J,q=(x,y,z)=>e.pt(J[6]+C[0]*x+C[1]*y+C[2]*z,J[7]+C[3]*x+C[4]*y+C[5]*z,J[8]+C[6]*x+C[7]*y+C[8]*z),v=(x,y,z)=>e.dir(C[0]*x+C[1]*y+C[2]*z,C[3]*x+C[4]*y+C[5]*z,C[6]*x+C[7]*y+C[8]*z);
     pushRigid(e.back,q(e.back==='spear'?.05:.10,e.back==='spear'?-.05:-.22,-.265),v(-.42,.9,-.04),v(.2,.1,-1),s*.96,WHITE,0,0,e.seed)}
-  for(const k of e.stuck){const C=K.C,J=K.J,a=k.l,q=e.pt(J[6]+C[0]*a[0]+C[1]*a[1]+C[2]*a[2],J[7]+C[3]*a[0]+C[4]*a[1]+C[5]*a[2],J[8]+C[6]*a[0]+C[7]*a[1]+C[8]*a[2]),v=b=>e.dir(C[0]*b[0]+C[1]*b[1]+C[2]*b[2],C[3]*b[0]+C[4]*b[1]+C[5]*b[2],C[6]*b[0]+C[7]*b[1]+C[8]*b[2]);k.p=q;pushRigid(k.kind,q,v(k.Y),v(k.Z),1,WHITE,.6,0,.5)}}
+  for(const k of e.stuck){const C=K.C,J=K.J,a=k.l,q=e.pt(J[6]+C[0]*a[0]+C[1]*a[1]+C[2]*a[2],J[7]+C[3]*a[0]+C[4]*a[1]+C[5]*a[2],J[8]+C[6]*a[0]+C[7]*a[1]+C[8]*a[2]),v=b=>e.dir(C[0]*b[0]+C[1]*b[1]+C[2]*b[2],C[3]*b[0]+C[4]*b[1]+C[5]*b[2],C[6]*b[0]+C[7]*b[1]+C[8]*b[2]);k.q=v(k.Y);if(e.clip&&e.clip.arr){const u=smooth(.20,.34,e.ct)*.42;for(let i=0;i<3;i++)q[i]-=k.q[i]*u}k.p=q;pushRigid(k.kind,q,v(k.Y),v(k.Z),1,WHITE,.6,0,.5)}}

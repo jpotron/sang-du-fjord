@@ -8,7 +8,7 @@ const PRESETS=[
  {id:'orage',nom:'L’orage de Thor',sun:[-.55,.50,.30],sunC:[1.10,1.20,1.38],exp:1.0,sky:[.150,.180,.235],fog:.0115,gnd:[.060,.062,.066],snow:0,fogC:[.135,.155,.185],scat:.35,wind:[.9,-.4,1.7],wet:1.35,zen:[.040,.052,.075],cloud:.20,glow:[1.2,.42,.09],gi:.10,wea:'pluie',weaN:1300,fire:1.7,mist:.8,rain:1,son:'pluie'}];
 const TIERS={
  haut:{px:1.75e6,ms:4,sh:2048,shells:7,grass:6500,bloom:1,lod:[8.5,24],l0:8,crowd:84,low:0,lodMul:1},
- moyen:{px:1.15e6,ms:4,sh:1536,shells:5,grass:4200,bloom:1,lod:[6,18],l0:4,crowd:56,low:0,lodMul:.8},
+ moyen:{px:1.15e6,ms:4,sh:1536,shells:5,grass:4200,bloom:1,lod:[6,14.5],l0:4,crowd:46,low:0,lodMul:.8},
  bas:{px:.62e6,ms:0,sh:1024,shells:0,grass:1600,bloom:0,lod:[4,12],l0:2,crowd:24,low:1,lodMul:.6}};
 class Inst{constructor(st,cap){this.st=st;this.d=new Float32Array(st*cap);this.n=0;this.cap=cap}
   push(){if(this.n>=this.cap)return-1;return this.st*this.n++}}

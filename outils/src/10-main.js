@@ -8,8 +8,6 @@ const ICO={
  epee:'<path d="M21.500 2.500 20 8.200 9.800 18.400l-4.200-4.200L15.800 4z"/><path d="M3.600 13.200l7.200 7.200-1.400 1.400-2.700-2.700-2.600 2.600-1.800-1.800 2.600-2.600-2.700-2.700z"/>',
  bouclier:'<path fill-rule="evenodd" d="M12 1.800a10.200 10.200 0 1 0 0 20.400 10.200 10.200 0 0 0 0-20.400zm0 2.200a8 8 0 0 1 7.900 7H15a3.200 3.200 0 0 0-2-2.800V4.100A8 8 0 0 0 12 4zM11 4.100v4.100A3.200 3.200 0 0 0 9 11H4.100A8 8 0 0 1 11 4.100zM4.100 13H9a3.200 3.200 0 0 0 2 2.800v4.100A8 8 0 0 1 4.100 13zm8.900 6.900v-4.100a3.200 3.200 0 0 0 2-2.800h4.900a8 8 0 0 1-6.900 6.900z"/>',
  roulade:'<path d="M12.300 4.200a7.900 7.900 0 1 1-7.700 9.700l2.400-.6a5.400 5.400 0 1 0 5.300-6.600c-1.400 0-2.700.5-3.700 1.400l2.200 2.200-6.700 1.200 1.200-6.700 1.600 1.600a7.900 7.900 0 0 1 5.400-2.200z"/><circle cx="12.300" cy="12.100" r="2.100"/>',
- pied:'<path d="M7 2h7l-.6 9.200c1.600 2.300 4.300 3 6.800 3.900 1.500.6 2 1.900 1.800 3.900H6.200c-.5-2.300-.2-4 .3-6zM6 20.200h16V22H6z"/>',
- poing:'<path d="M4 10.500C4 9 5 8.300 6 8.300V6.900c0-1.300 1-2.100 2.100-2.100.5 0 1 .2 1.300.5.3-.8 1-1.300 1.900-1.300s1.600.5 1.900 1.200c.4-.3.900-.5 1.400-.5 1 0 1.900.7 2.100 1.700.3-.2.700-.3 1.100-.3 1.200 0 2.200.9 2.200 2.200v5.300c0 3.600-2 5.400-3.500 6.500V22H8.200v-2.400C5.700 18 4 15.700 4 12.700zm2 .3v1.800c0 .4.300.700.7.7h5.100c.9 0 1.600-.7 1.600-1.500 0-.9-.7-1.600-1.600-1.600H7.600c-.8 0-1.600.2-1.600.6z"/>',
  saisir:'<path d="M5.600 3.500c1 0 1.700.7 1.900 1.700l1 5 .2-7C8.800 2.100 9.600 1.400 10.500 1.400s1.700.8 1.700 1.800l.2 6.900 1.300-6.100c.2-1 1-1.600 1.900-1.500.9.2 1.500 1 1.400 2l-.9 7.300 1.800-3.400c.5-.8 1.400-1.100 2.200-.8.8.4 1.100 1.300.8 2.200L18 17.400c-1 2.600-3 4.700-6.300 4.700-3.500 0-5.700-2-6.700-5.200L3.800 5.900c-.200-1.300.7-2.400 1.800-2.400z"/>',
  lancer:'<path d="M2 9.300h7.200v1.800H2zM1 13h6v1.800H1zM3.500 16.700h4.700v1.800H3.500z"/><path d="M9.200 21.200 15.700 9l2 1.100-6.500 12.200z"/><path d="M12.800 6.900c2.400-3 5.800-4 9.200-2.700.6 3.500-.6 6.800-3.700 9 .1-2-.8-3.400-2.200-4.200-1.500-.8-2.900-1-3.300-2.100z"/>',
  ralenti:'<path d="M5.500 1.800h13v2.200h-1.300v2.300c0 2.500-1.600 4.200-3.300 5.700 1.700 1.500 3.300 3.200 3.300 5.700V20h1.300v2.200h-13V20h1.300v-2.300c0-2.500 1.600-4.200 3.300-5.700C8.400 10.500 6.800 8.800 6.800 6.300V4H5.500zm3.700 2.200v2.300c0 .7.2 1.300.5 1.900h4.600c.3-.6.5-1.200.5-1.900V4z"/>',
@@ -21,7 +19,7 @@ const ICO={
  pause:'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',son:'<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="M15 8.500c1.200 1 1.800 2.200 1.800 3.500s-.6 2.500-1.800 3.500l1.300 1.700c1.700-1.400 2.700-3.200 2.700-5.200s-1-3.800-2.700-5.200z"/>',muet:'<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="m15 9 1.500-1.500 2.500 2.500 2.500-2.500L23 9l-2.500 2.500L23 14l-1.500 1.500-2.500-2.500-2.500 2.500L15 14l2.500-2.500z"/>'};
 const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 for(const e of document.querySelectorAll('[data-i]'))e.insertAdjacentHTML('afterbegin',svg(e.dataset.i));
-const HINTS=[['Glisse le pouce gauche pour avancer, le droit pour regarder',7],['Hache : touche pour frapper, maintiens pour un coup puissant',8],['Bouclier : maintiens-le levé. Juste avant l’impact, il pare et étourdit',9],['En courant, Roulade devient un plongeon qui renverse',8],['Lancer envoie ta hache ; ta lance prend le relais. Ramasse les armes au sol',9],['Ralenti : frappe d’un ennemi à l’autre pendant que le temps se fige',9],['Saisir, puis Lancer : projette l’ennemi sur les autres',9],['L’anneau rouge monte à chaque coup. Plein, il déclenche la Furie',9],['Un ennemi étourdi ou presque mort s’achève d’une mise à mort',9]];
+const HINTS=[['Glisse le pouce gauche pour avancer, le droit pour regarder',7],['Hache : touche pour frapper, maintiens pour un coup puissant',8],['Tes frères portent le bleu, les hommes du jarl le rouge',7],['Bouclier : maintiens-le levé. Juste avant l’impact, il pare et étourdit',9],['En courant, Roulade devient un plongeon qui renverse',8],['Lancer envoie ta hache ; ta lance prend le relais. Ramasse les armes au sol',9],['Ralenti : frappe d’un ennemi à l’autre pendant que le temps se fige',9],['Saisir, puis Lancer : projette l’ennemi sur les autres',9],['L’anneau rouge monte à chaque coup. Plein, il déclenche la Furie',9],['Un ennemi étourdi ou presque mort s’achève d’une mise à mort',9]];
 const UI={h:{},
  say(t,s,d=3){const e=$('#annonce');e.innerHTML='';const b=document.createElement('b'),p=document.createElement('span');b.textContent=t;p.textContent=s||'';e.append(b,p);e.classList.add('on');clearTimeout(this.sT);this.sT=setTimeout(()=>e.classList.remove('on'),d*1000)},
  pop(t){const e=$('#pop');e.classList.remove('grand');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')},
@@ -38,11 +36,11 @@ const UI={h:{},
   s.set('fu',round(G.fury*20),v=>{const e=$('#bS');e.style.setProperty('--p',v/60);e.classList.toggle('pret',v>=20);e.dataset.n=v>=20?floor(v/20):''});
   s.set('ra',round((G.furieT>0?G.furieT/9:G.rage)*60),v=>$('#bA').style.setProperty('--p',v/60));
   s.set('sl',round(G.slowG*50),v=>{$('#bL').style.setProperty('--p',v/50)});s.set('so',G.slow,v=>$('#bL').classList.toggle('actif',v));
-  const it=G.state==='jeu'&&!P.hold&&!P.dead?nearItem(1.9):null,near=it&&(!P.wp||!P.back||it.mine||it.kind!==P.wp&&it.kind!==P.back)?it:null;
+  const it=G.state==='jeu'&&!P.hold&&!P.dead?nearItem(P.wp&&P.back?1.1:1.9):null,near=it&&(!P.wp||!P.back||it.mine||it.kind!==P.wp&&it.kind!==P.back)?it:null;
   s.set('pk',near?near.kind:'',v=>{const e=$('#prendre');e.classList.toggle('on',!!v);if(v)e.lastElementChild.textContent='Prendre '+({axe:'la hache',spear:'la lance',sword:'l’épée',dane:'la hache danoise'}[v]||'')});
-  s.set('wp',(P.wp||'')+'|'+(P.back||''),()=>{const k={axe:'hache',spear:'lance',sword:'epee',dane:'hache'};$('#bA').innerHTML=svg(k[P.wp]||'poing');const e=$('#bW');e.style.display=P.back||P.wp?'':'none';e.innerHTML=svg(k[P.back]||'poing')});
+  s.set('wp',(P.wp||'')+'|'+(P.back||''),()=>{const k={axe:'hache',spear:'lance',sword:'epee',dane:'hache'};$('#bA').innerHTML=svg(k[P.wp]||'bouclier');const e=$('#bW');e.style.display=P.back?'':'none';e.innerHTML=svg(k[P.back]||'hache')});
   s.set('sg',G.state==='jeu'&&(G.stats.t>50||s.hi>=HINTS.length&&G.stats.t>14),v=>document.body.classList.toggle('sage',v));
-  s.set('hd',!!P.hold,v=>{document.body.classList.toggle('tient',v);$('#bT').lastElementChild.textContent=v?'Projeter':'Lancer';$('#bP').lastElementChild.textContent=v?'Tête':'Poing';$('#bG').lastElementChild.textContent=v?'Projeter':'Saisir'});
+  s.set('hd',!!P.hold,v=>{document.body.classList.toggle('tient',v);$('#bT').lastElementChild.textContent=v?'Projeter':'Lancer';$('#bG').lastElementChild.textContent=v?'Projeter':'Saisir'});
   s.set('cb',G.combo>2?G.combo:0,v=>{const e=$('#combo');e.textContent=v?v+' coups':'';e.classList.toggle('on',!!v)})},
  end(w){const S=G.stats;setTimeout(()=>{if(G.state!==(w?'gagne':'perdu'))return;const best=store.get('rec',{}),k=G.pi+'.'+Object.keys(DIFF).find(k=>DIFF[k]===G.diff);if(w){const r=best[k]||{};best[k]={t:min(r.t||1e9,round(S.t)),k:max(r.k||0,S.kills)};store.set('rec',best)}
    $('#fT').textContent=w?'La bataille est gagnée':'Tu es tombé';$('#fP').textContent=w?(G.jarl?'Le jarl est mort et ses hommes fuient vers le nord.':'Le champ est à vous.'):`Il restait ${G.left} ennemi${G.left>1?'s':''}. Tes frères tiennent encore la ligne.`;
@@ -66,10 +64,10 @@ function bindInput(){const zone=$('#zone'),jy=$('#manche'),kn=$('#manche i');let
   // boutons d'action : on peut aussi tourner la caméra en glissant depuis un bouton
   const btn=(id,dn,un)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('app');touch.cam.set(e.pointerId,[e.clientX,e.clientY]);dn()});b.addEventListener('pointermove',camMove);for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,e=>{b.classList.remove('app');touch.cam.delete(e.pointerId);un&&un()})};
   btn('#bA',()=>{IN.atk=true;IN.atkT=performance.now();press('atk')},()=>{IN.atk=false;IN.atkT=0});btn('#bB',()=>{IN.block=true},()=>{IN.block=false});
-  btn('#bR',()=>press('roll'));btn('#bT',()=>press('throw'));btn('#bK',()=>press('kick'));btn('#bP',()=>press('punch'));btn('#bG',()=>press('grab'));btn('#bW',()=>press('swap'));btn('#prendre',()=>press('pick'));
+  btn('#bR',()=>press('roll'));btn('#bT',()=>press('throw'));btn('#bG',()=>press('grab'));btn('#bW',()=>press('swap'));btn('#prendre',()=>press('pick'));
   btn('#bL',toggleSlow);btn('#bS',()=>{if(G.state!=='jeu')return;if(G.fury<1){UI.pop('Fureur insuffisante');return}G.fan=!G.fan;document.body.classList.toggle('eventail',G.fan)});
   const sp=k=>()=>{G.fan=false;document.body.classList.remove('eventail');press(k)};btn('#s1',sp('s1'));btn('#s2',sp('s2'));btn('#s3',sp('s3'));
-  const K={Space:'roll',KeyF:'kick',KeyE:'grab',KeyR:'punch',KeyG:'throw',KeyT:'swap',KeyC:'pick',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyJ:'atk'};
+  const K={Space:'roll',KeyE:'grab',KeyG:'throw',KeyT:'swap',KeyC:'pick',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyJ:'atk'};
   addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input'))return;if(e.code==='Escape'||e.code==='KeyP'){pause();return}if(e.repeat)return;IN.keys[e.code]=1;if(G.state!=='jeu'&&G.state!=='intro')return;if(e.code==='KeyX')toggleSlow();if(K[e.code]){e.preventDefault();press(K[e.code])}});
   addEventListener('keyup',e=>{delete IN.keys[e.code]});addEventListener('blur',()=>{IN.keys={};IN.block=IN.atk=false});
   // écrans
@@ -114,7 +112,7 @@ function step(real){ // une étape de simulation
   const dt=min(real*ts,.05),dp=G.slow&&G.stop<=0?min(dt*2.1,.05):dt;R.time+=dt;
   if(st==='jeu'||st==='gagne'||st==='perdu'){G.time+=dt;if(st==='jeu')G.stats.t+=real;
     G.tok=0;G.onP=0;for(const e of G.L){e.foes=0}for(const e of G.L)if(!e.dead&&!e.rout&&e!==P){if(e.tgt===P){G.onP++;if(e.tok)G.tok++}else if(e.tgt)e.tgt.foes++}
-    playerTick(dp,real);for(const e of G.L.slice())if(e!==P)ai(e,e===P.hold?dp:dt);separate();if(st==='jeu')director(dt);
+    formation(dt);playerTick(dp,real);for(const e of G.L.slice())if(e!==P)ai(e,e===P.hold?dp:dt);separate();if(st==='jeu')director(dt);
     if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=0}if(G.fury<3&&st==='jeu')G.fury=min(3,G.fury+dt*.006)}
   else for(const e of G.L){e.vx=e.vz=0;if(st==='intro'){if(e!==P&&!e.clip&&G.introT>.6&&rnd()<dt*1.6)e.play(e.shield&&e.wp!=='spear'?'bang':'cheer',rnd(.9,1.2));if(e.clip)e.ct+=dt*e.rate}else e.gw=damp(e.gw,e.isPlayer?0:.0,4,dt)}
   // cadavres : on garde les plus récents
@@ -130,7 +128,8 @@ function draw(real,dt){L0N=0;const c=G.cam,P=G.P;for(const a of R.chars)for(cons
     if(!e.isPlayer&&G.state!=='menu'){const ax=P.x-c.x,az=P.z-c.z,ll=ax*ax+az*az,u=((e.x-c.x)*ax+(e.z-c.z)*az)/ll,w=hypot(e.x-c.x-ax*u,e.z-c.z-az*u);e.hid=(u>-.2&&u<.86&&w<lerp(1.0,.62,u)||hypot(e.x-c.x,e.z-c.z)<1.45*e.scale)&&!e.dead&&e.state!=='held'&&e.state!=='exec'}else e.hid=false;
     drawFighter(e,c);
     if(e.team&&!e.dead&&G.state==='jeu'){const top=e.gy+e.scale*2.12+e.h;if(e.hpT>0&&e.state!=='down'&&e.state!=='exec'&&!e.T.boss)mark(e.x,top,e.z,21,0,max(0,e.hp/e.max),max(0,e.hp/e.max)+clamp(e.hpT-1.9)*.3,1);
-      const cl=e.clip;if(e.tgt===P&&cl&&cl.hit.length&&!cl.thr&&e.ct<cl.hit[0])mark(e.x,top+.20,e.z,12,2,smooth(0,.10,e.ct),0,0)}}
+      const cl=e.clip;if(e.tgt===P&&cl&&cl.hit.length&&!cl.arr&&e.ct<cl.hit[0])mark(e.x,top+.20,e.z,12,2,smooth(0,.10,e.ct),0,0);
+      else if((e.as===2||e.T.boss)&&!e.stunT&&e.state===''){const d=hypot(e.x-c.x,e.z-c.z);if(d<22)mark(e.x,top+.16,e.z,4.6,4,.85*smooth(22,16,d),0,0)}}}
   if(G.state==='jeu'&&!P.dead){if(G.slow)for(const e of G.L)if(e.team&&!e.dead&&D2(P,e)<7)mark(e.x,0,e.z,.66,1,G.rt,G.marked.has(e.id)?0:1,.9);
     const ni=nearItem(2.4);for(const i of G.items)if(i.pick&&(i.mine||i===ni)&&(i.st==='rest'||i.st==='stuck'&&i.in.dead)){const d=hypot(i.x-P.x,i.z-P.z);if(d<30)mark(i.x,ground(i.x,i.z)+.75+.06*sin(G.rt*4),i.z,i.mine?8:5.5,3,(i.mine?.9:.55),0,0)}
     if(G.volley&&G.volley.t<2.6)mark(G.volley.x,0,G.volley.z,6.5,1,G.rt*3,1,.35)}
