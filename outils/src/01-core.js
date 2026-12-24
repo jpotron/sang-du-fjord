@@ -1,0 +1,214 @@
+// ============================================================
+// 1. MATHS ET OUTILS
+// ============================================================
+const {sin,cos,sqrt,abs,min,max,PI,atan2,floor,ceil,exp,pow,hypot,sign,round}=Math;
+const TAU=PI*2;
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
+const pick=a=>a[Math.random()*a.length|0];
+const wrap=a=>{a=(a+PI)%TAU;if(a<0)a+=TAU;return a-PI};
+const damp=(a,b,k,dt)=>lerp(a,b,1-exp(-k*dt));
+const dampA=(a,b,k,dt)=>a+wrap(b-a)*(1-exp(-k*dt));
+const $=s=>document.querySelector(s);
+// Générateur pseudo-aléatoire à graine (décor identique à chaque partie)
+function RNG(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// --- matrices 4x4 (colonnes) ---
+const M4={
+  persp(o,f,a,n,r){const t=1/Math.tan(f/2);o.fill(0);o[0]=t/a;o[5]=t;o[10]=(r+n)/(n-r);o[11]=-1;o[14]=2*r*n/(n-r);return o},
+  ortho(o,w,h,n,f){o.fill(0);o[0]=1/w;o[5]=1/h;o[10]=-2/(f-n);o[14]=-(f+n)/(f-n);o[15]=1;return o},
+  look(o,ex,ey,ez,tx,ty,tz,ux=0,uy=1,uz=0){
+    let zx=ex-tx,zy=ey-ty,zz=ez-tz,l=1/hypot(zx,zy,zz);zx*=l;zy*=l;zz*=l;
+    let xx=uy*zz-uz*zy,xy=uz*zx-ux*zz,xz=ux*zy-uy*zx;l=1/hypot(xx,xy,xz);xx*=l;xy*=l;xz*=l;
+    const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+    o[0]=xx;o[1]=yx;o[2]=zx;o[3]=0;o[4]=xy;o[5]=yy;o[6]=zy;o[7]=0;o[8]=xz;o[9]=yz;o[10]=zz;o[11]=0;
+    o[12]=-(xx*ex+xy*ey+xz*ez);o[13]=-(yx*ex+yy*ey+yz*ez);o[14]=-(zx*ex+zy*ey+zz*ez);o[15]=1;return o},
+  mul(o,a,b){for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o},
+  inv(o,m){
+    const a=m[0],b=m[1],c=m[2],d=m[3],e=m[4],f=m[5],g=m[6],h=m[7],i=m[8],j=m[9],k=m[10],l=m[11],n=m[12],p=m[13],q=m[14],r=m[15];
+    const A=a*f-b*e,B=a*g-c*e,C=a*h-d*e,D=b*g-c*f,E=b*h-d*f,F=c*h-d*g,G=i*p-j*n,H=i*q-k*n,I=i*r-l*n,J=j*q-k*p,K=j*r-l*p,L=k*r-l*q;
+    let t=1/(A*L-B*K+C*J+D*I-E*H+F*G);
+    o[0]=(f*L-g*K+h*J)*t;o[1]=(c*K-b*L-d*J)*t;o[2]=(p*F-q*E+r*D)*t;o[3]=(k*E-j*F-l*D)*t;
+    o[4]=(g*I-e*L-h*H)*t;o[5]=(a*L-c*I+d*H)*t;o[6]=(q*C-n*F-r*B)*t;o[7]=(i*F-k*C+l*B)*t;
+    o[8]=(e*K-f*I+h*G)*t;o[9]=(b*I-a*K-d*G)*t;o[10]=(n*E-p*C+r*A)*t;o[11]=(j*C-i*E-l*A)*t;
+    o[12]=(f*H-e*J-g*G)*t;o[13]=(a*J-b*H+c*G)*t;o[14]=(p*B-n*D-q*A)*t;o[15]=(i*D-j*B+k*A)*t;return o}
+};
+// --- matrices 3x3 (lignes) ---
+function rot3(o,p,y,r){ // Ry * Rx * Rz ; tangage>0 = vers l'avant, lacet>0 = vers la gauche
+  const cx=cos(p),sx=sin(p),cy=cos(y),sy=sin(y),cz=cos(r),sz=sin(r),a=sy*sx,b=cy*sx;
+  o[0]=cy*cz+a*sz;o[1]=a*cz-cy*sz;o[2]=sy*cx;o[3]=cx*sz;o[4]=cx*cz;o[5]=-sx;o[6]=b*sz-sy*cz;o[7]=sy*sz+b*cz;o[8]=cy*cx;return o}
+function mul3(o,a,b){for(let r=0;r<9;r+=3){const x=a[r],y=a[r+1],z=a[r+2];o[r]=x*b[0]+y*b[3]+z*b[6];o[r+1]=x*b[1]+y*b[4]+z*b[7];o[r+2]=x*b[2]+y*b[5]+z*b[8]}return o}
+
+// --- relief du terrain : même formule que dans les shaders ---
+function ground(x,z){
+  const r=hypot(x,z);
+  let h=.34*sin(x*.071+1.3)*cos(z*.063)+.16*sin(x*.17+z*.11)+.07*sin(z*.31-x*.13+2);
+  if(r>50){h+=smooth(50,150,r)*14*(.6+.4*sin(atan2(z,x)*5))}
+  const f=1-smooth(-64,-46,x+6*sin(z*.03));
+  return lerp(h,-5,f)}
+
+// ============================================================
+// 2. WEBGL2 : PROGRAMMES, TEXTURES, CIBLES
+// ============================================================
+const cv=$('#c');
+const gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
+const GLX={progs:[],calls:0,tris:0};
+
+const FRAME=`layout(std140) uniform Frame{
+ mat4 uVP; mat4 uSVP; mat4 uIVP;
+ vec4 uCam;   // xyz caméra, w temps
+ vec4 uSun;   // direction vers le soleil, w taille d'un texel d'ombre
+ vec4 uSunC;  // couleur du soleil, w exposition
+ vec4 uSky;   // ambiance du ciel, w densité du brouillard
+ vec4 uGnd;   // ambiance du sol, w neige
+ vec4 uFogC;  // couleur de brume, w diffusion solaire
+ vec4 uWind;  // xz direction, z force, w humidité
+ vec4 uZen;   // couleur du zénith, w couverture nuageuse
+ vec4 uGlow;  // lueur des incendies rgb, w intensité
+ vec4 uPush[8]; // personnages qui couchent l'herbe
+};`;
+const HEAD=`#version 300 es
+precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp sampler2D;
+${FRAME}
+float hgt(vec2 p){
+ float r=length(p);
+ float h=.34*sin(p.x*.071+1.3)*cos(p.y*.063)+.16*sin(p.x*.17+p.y*.11)+.07*sin(p.y*.31-p.x*.13+2.);
+ h+=smoothstep(50.,150.,r)*14.*(.6+.4*sin(atan(p.y,p.x)*5.));
+ return mix(h,-5.,1.-smoothstep(-64.,-46.,p.x+6.*sin(p.y*.03)));}
+`;
+const LIGHT=`
+uniform sampler2DShadow uShadow;
+vec3 skyCol(vec3 d){
+ float s=max(dot(d,uSun.xyz),0.),y=max(d.y,0.);
+ vec3 c=mix(uFogC.rgb,uZen.rgb,1.-exp(-y*3.2));
+ c+=uSunC.rgb*(pow(s,5.)*.055+pow(s,40.)*.16);
+ c+=uGlow.rgb*uGlow.w*max(d.x*.8+d.z*.4,0.)*exp(-y*7.);
+ return c;}
+float shadow(vec3 wp,vec3 N){
+ vec3 q=wp+N*.035+uSun.xyz*.02;
+ vec4 s=uSVP*vec4(q,1.);vec3 c=s.xyz*.5+.5;
+ vec2 e=abs(s.xy);float edge=smoothstep(.82,.98,max(e.x,e.y));
+ if(edge>=1.||c.z>1.)return 1.;
+ float t=uSun.w;
+#ifdef LOWQ
+ float v=texture(uShadow,c);
+#else
+ float v=.25*(texture(uShadow,c+vec3(-.6*t,-1.3*t,0.))+texture(uShadow,c+vec3(1.3*t,-.6*t,0.))
+  +texture(uShadow,c+vec3(.6*t,1.3*t,0.))+texture(uShadow,c+vec3(-1.3*t,.6*t,0.)));
+#endif
+ return mix(v,1.,edge);}
+vec3 fogIt(vec3 c,vec3 wp){
+ vec3 d=wp-uCam.xyz;float L=length(d);d/=L;
+ float f=1.-exp(-L*uSky.w);f*=mix(1.,.62,smoothstep(12.,150.,wp.y));
+ float s=max(dot(d,uSun.xyz),0.);
+ vec3 fc=uFogC.rgb+uSunC.rgb*(pow(s,5.)*.055+pow(s,24.)*.08)*uFogC.w+uGlow.rgb*uGlow.w*.6*max(d.x*.8+d.z*.4,0.);
+ return mix(c,fc,f);}
+vec3 tone(vec3 c){c*=uSunC.w;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(.4545));}
+// Éclairage physique : diffus de Lambert + spéculaire GGX + ambiance du ciel
+vec3 lit(vec3 wp,vec3 N,vec3 alb,float ro,float me,float ao,float sh,float wr){
+ vec3 V=normalize(uCam.xyz-wp),L=uSun.xyz,H=normalize(V+L);
+ float nl=dot(N,L),nv=max(dot(N,V),.02),nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);
+ float dl=clamp((nl+wr)/(1.+wr),0.,1.)*sh;
+ vec3 F0=mix(vec3(.04),alb,me),dif=alb*(1.-me);
+ float a=max(ro*ro,.02),a2=a*a,dn=nh*nh*(a2-1.)+1.;
+ float D=a2/(3.1416*dn*dn),k=a*.5+.04;
+ float G=.25/((max(nl,0.)*(1.-k)+k)*(nv*(1.-k)+k));
+ vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
+ vec3 c=uSunC.rgb*(dif*dl*.3183*3.1416+F*min(D*G,6.)*max(nl,0.)*sh);
+ float up=N.y*.5+.5;
+ vec3 amb=mix(uGnd.rgb,uSky.rgb,up);
+ amb+=uGlow.rgb*uGlow.w*.35*max(dot(N,normalize(vec3(.8,.15,.4))),0.);
+ vec3 R=reflect(-V,N);
+ float fr=pow(1.-nv,5.);
+ vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*fr;
+ vec3 env=mix(skyCol(normalize(vec3(R.x,max(R.y,.02),R.z))),uGnd.rgb*1.2,smoothstep(.25,-.35,R.y));
+ env=mix(env,amb,ro*ro);
+ c+=dif*amb*ao+Fe*env*ao*(1.-ro*.55);
+ // liseré de contre-jour : fait ressortir les silhouettes
+ c+=uSunC.rgb*pow(1.-nv,3.)*max(dot(-V,L)*.5+.5,0.)*.10*sh*(.35+alb);
+ return c;}
+`;
+function shader(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
+function program(vs,fs,defs=''){
+  const add=s=>s.replace('#version 300 es\n','#version 300 es\n'+defs);
+  const p=gl.createProgram(),a=shader(gl.VERTEX_SHADER,add(vs)),b=shader(gl.FRAGMENT_SHADER,add(fs));
+  gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
+  const o={p,a,b,u:{},ready:false};GLX.progs.push(o);return o}
+const UNITS={uShadow:0,uNoise:1,uDet:2,uBones:3,uBlood:4,uTex:5,uTexB:6,uTexC:7};
+function finish(o){
+  if(!gl.getProgramParameter(o.p,gl.LINK_STATUS))
+    throw new Error('Shader : '+(gl.getShaderInfoLog(o.a)||'')+(gl.getShaderInfoLog(o.b)||'')+(gl.getProgramInfoLog(o.p)||''));
+  const n=gl.getProgramParameter(o.p,gl.ACTIVE_UNIFORMS);gl.useProgram(o.p);
+  for(let i=0;i<n;i++){const f=gl.getActiveUniform(o.p,i),k=f.name.replace('[0]',''),l=gl.getUniformLocation(o.p,f.name);
+    if(l){o.u[k]=l;if(k in UNITS)gl.uniform1i(l,UNITS[k])}}
+  const bi=gl.getUniformBlockIndex(o.p,'Frame');if(bi!==gl.INVALID_INDEX)gl.uniformBlockBinding(o.p,bi,0);
+  gl.deleteShader(o.a);gl.deleteShader(o.b);o.ready=true}
+
+// ============================================================
+// 3. TEXTURES PROCÉDURALES (aucune image chargée)
+// ============================================================
+function tileNoise(seed){ // bruit de valeur répétable
+  const R=RNG(seed),T=new Float32Array(4096);for(let i=0;i<4096;i++)T[i]=R();
+  return(x,y,p)=>{let xi=floor(x),yi=floor(y);const fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+    const m=n=>((n%p)+p)%p,h=(a,b)=>T[(m(a)*57+m(b)*131+p*7)&4095];
+    return lerp(lerp(h(xi,yi),h(xi+1,yi),u),lerp(h(xi,yi+1),h(xi+1,yi+1),u),v)}}
+function fbm(n,x,y,p,o){let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=a*n(x*p,y*p,p);t+=a;a*=.5;p*=2}return s/t}
+function noiseTexture(){
+  const S=256,d=new Uint8Array(S*S*4),n1=tileNoise(1),n2=tileNoise(2),n3=tileNoise(3),R=RNG(9);
+  for(let y=0,i=0;y<S;y++)for(let x=0;x<S;x++,i+=4){const u=x/S,v=y/S;
+    d[i]=clamp((fbm(n1,u,v,4,6)-.2)*1.65)*255;
+    d[i+1]=clamp((fbm(n2,u,v,8,5)-.2)*1.65)*255;
+    d[i+2]=(1-abs(fbm(n3,u,v,5,5)*2-1))*255;
+    d[i+3]=R()*255}
+  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);return t}
+// Couches de détail : relief -> normale (xy), creux (z), variation de teinte (w)
+const DET={cloth:0,mail:1,leather:2,hair:3,skin:4,metal:5,wood:6,scale:7,mud:8,rock:9};
+function detailHeights(){
+  const a=tileNoise(11),b=tileNoise(12),c=tileNoise(13);
+  const f=(n,u,v,p,o)=>fbm(n,u,v,p,o);
+  const ring=(u,v)=>{ // maille rivetée : anneaux entrelacés
+    let h=0;const N=8;const y0=v*N*1.5;for(let j=-1;j<=1;j++){const r=floor(y0)+j,cx=u*N+(r&1)*.5;
+      for(let i=-1;i<=1;i++){const X=floor(cx)+i+.5,dx=cx-X,dy=(y0-r-.5)/1.15,l=hypot(dx,dy);
+        const t=1-abs(l-.44)/.17;if(t>0)h=max(h,sqrt(t)*(.72+.28*(dy>0?1:.55)))}}return h};
+  return[
+    (u,v)=>{const s=32,x=u*s,y=v*s,k=(floor(x)+floor(y))&1,p=k?abs(sin(x*PI)):abs(sin(y*PI));return[.45*p+.3*f(a,u,v,8,4)+.12*b(u*64,v*64,64),.35+.6*f(c,u,v,4,4)]},
+    (u,v)=>{const h=ring(u,v);return[h,.25+.75*h]},
+    (u,v)=>{const w=f(a,u,v,12,4),k=abs(f(b,u,v,7,3)*2-1);return[.6*w+.5*min(k*3,1),.35+.65*f(c,u,v,5,5)]},
+    (u,v)=>{const w=f(a,u,v,3,2)*.12;const h=.5*b((u+w)*64,v*4,64)*1+.5*c((u+w)*32,v*2,32);return[h*1.3,.25+.85*h]},
+    (u,v)=>[.5*f(a,u,v,16,3),.72+.36*f(b,u,v,5,4)],
+    (u,v)=>{const s=c(u*4,v*96,96)>.86?.25:0;return[.8*f(a,u,v,7,3)+s*.4,.62+.4*f(b,u,v,6,5)-s*.4]},
+    (u,v)=>{const w=f(a,u,v,2,3),g=b(u*48+w*3,v*3,48),r=.5+.5*sin((u*9+w*2.2)*TAU);return[.6*g+.25*r,.4+.45*g+.25*r]},
+    (u,v)=>{const N=7,y=v*N,r=floor(y),x=u*N*1.4+(r&1)*.5,fx=x-floor(x)-.5,fy=y-r;const e=1-smooth(.36,.5,abs(fx)),t=e*(1-smooth(.9,1,fy))*(.4+.6*fy);return[t*1.1,.35+.65*t]},
+    (u,v)=>{const s=f(a,u,v,5,5),k=f(b,u,v,16,3);return[s*1.3+.5*k,.4+.7*f(c,u,v,4,5)]},
+    (u,v)=>{const s=1-abs(f(a,u,v,4,5)*2-1);return[s*1.6+.4*f(b,u,v,16,3),.4+.7*f(c,u,v,6,4)]}]}
+function* detailTexture(){
+  const S=256,F=detailHeights(),t=gl.createTexture();
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY,9,gl.RGBA8,S,S,F.length);
+  const amp=[1.6,3.2,2,2.6,1.1,.9,2.2,3.4,3.2,3.4];
+  for(let l=0;l<F.length;l++){
+    const H=new Float32Array(S*S),W=new Float32Array(S*S),d=new Uint8Array(S*S*4);
+    for(let y=0,i=0;y<S;y++)for(let x=0;x<S;x++,i++){const q=F[l](x/S,y/S);H[i]=q[0];W[i]=q[1]}
+    for(let y=0,i=0;y<S;y++)for(let x=0;x<S;x++,i++){
+      const g=(a,b)=>H[((b+S)%S)*S+(a+S)%S];
+      const nx=(g(x-1,y)-g(x+1,y))*amp[l]*2.2,ny=(g(x,y-1)-g(x,y+1))*amp[l]*2.2,q=1/sqrt(nx*nx+ny*ny+1);
+      d[i*4]=(nx*q*.5+.5)*255;d[i*4+1]=(ny*q*.5+.5)*255;d[i*4+2]=clamp(H[i])*255;d[i*4+3]=clamp(W[i])*255}
+    gl.activeTexture(gl.TEXTURE2);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,l,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,d);yield l/F.length}
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  const af=gl.getExtension('EXT_texture_filter_anisotropic');
+  if(af)gl.texParameterf(gl.TEXTURE_2D_ARRAY,af.TEXTURE_MAX_ANISOTROPY_EXT,min(4,gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  return t}
+// ---- matières : [couche, échelle, rugosité, métal], [relief, teinte d'équipe, diffusion, -] ----
+const MAT={SKIN:0,CLOTH:1,CLOTH2:2,MAIL:3,LEATHER:4,FUR:5,HAIR:6,IRON:7,WOOD:8,SCALE:9,EYE:10,GOLD:11,SHIELD:12,BANNER:13,ROCK:14,THATCH:15,PINE:16,EMBER:17};
+const MATT=new Float32Array([
+ 4,5,.52,0,  .5,0,.3,0,     0,6,.92,0, .8,1,.15,0,    0,6,.9,0, .8,0,.15,0,    1,7,.42,.85, 1.25,0,0,0,
+ 2,4,.55,0,  .9,0,.05,0,    3,3.2,.95,0,1.3,0,.35,0,   3,4,.55,0, 1.2,0,.2,0,   5,3,.34,.95, .8,0,0,0,
+ 6,2.2,.7,0, .9,0,0,0,      7,4.2,.42,.8,1.2,0,0,0,    4,1,.12,0, 0,0,0,0,      5,3,.3,1, .7,0,0,0,
+ 6,1.6,.62,0,.9,0,0,0,      0,2,.9,0, .6,1,.5,0,       9,.45,.85,0,1.4,0,0,0,   3,.8,.95,0,1.6,0,.1,0,
+ 2,.8,.9,0,  1.2,0,.3,0,    9,1.1,.9,0,1.2,0,0,0]);
