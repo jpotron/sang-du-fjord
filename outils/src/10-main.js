@@ -19,7 +19,7 @@ const ICO={
  pause:'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',son:'<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="M15 8.500c1.200 1 1.800 2.200 1.800 3.500s-.6 2.500-1.800 3.500l1.300 1.700c1.700-1.400 2.700-3.200 2.700-5.200s-1-3.800-2.700-5.200z"/>',muet:'<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="m15 9 1.500-1.500 2.500 2.500 2.500-2.500L23 9l-2.500 2.500L23 14l-1.500 1.500-2.500-2.500-2.500 2.500L15 14l2.500-2.500z"/>'};
 const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 for(const e of document.querySelectorAll('[data-i]'))e.insertAdjacentHTML('afterbegin',svg(e.dataset.i));
-const HINTS=[['Glisse le pouce gauche pour avancer, le droit pour regarder',7],['Hache : touche pour frapper, maintiens pour un coup puissant',8],['Tes frères portent le bleu, les hommes du jarl le rouge',7],['Bouclier : maintiens-le levé. Juste avant l’impact, il pare et étourdit',9],['En courant, Roulade devient un plongeon qui renverse',8],['Lancer envoie ta hache ; ta lance prend le relais. Ramasse les armes au sol',9],['Ralenti : frappe d’un ennemi à l’autre pendant que le temps se fige',9],['Saisir, puis Lancer : projette l’ennemi sur les autres',9],['L’anneau rouge monte à chaque coup. Plein, il déclenche la Furie',9],['Un ennemi étourdi ou presque mort s’achève d’une mise à mort',9]];
+const HINTS=[['Glisse le pouce gauche pour avancer, le droit pour regarder',7],['Hache : touche pour frapper, maintiens pour un coup puissant',8],['Tes frères portent le bleu, les hommes du jarl le rouge',7],['Un seul ennemi frappe à la fois : un triangle rouge l’annonce',8],['Triangle blanc : touche Bouclier. Le coup est paré, l’homme étourdi, achève-le',10],['En courant, Roulade devient un plongeon qui renverse',8],['Lancer envoie ta hache ; ta lance prend le relais. Ramasse les armes au sol',9],['Ralenti : frappe d’un ennemi à l’autre pendant que le temps se fige',9],['Saisir, puis Lancer : projette l’ennemi sur les autres',9],['L’anneau rouge monte à chaque coup. Plein, il déclenche la Furie',9],['Un ennemi étourdi ou presque mort s’achève d’une mise à mort',9]];
 const UI={h:{},
  say(t,s,d=3){const e=$('#annonce');e.innerHTML='';const b=document.createElement('b'),p=document.createElement('span');b.textContent=t;p.textContent=s||'';e.append(b,p);e.classList.add('on');clearTimeout(this.sT);this.sT=setTimeout(()=>e.classList.remove('on'),d*1000)},
  pop(t){const e=$('#pop');e.classList.remove('grand');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')},
@@ -112,7 +112,7 @@ function step(real){ // une étape de simulation
   const dt=min(real*ts,.05),dp=G.slow&&G.stop<=0?min(dt*2.1,.05):dt;R.time+=dt;
   if(st==='jeu'||st==='gagne'||st==='perdu'){G.time+=dt;if(st==='jeu')G.stats.t+=real;
     G.tok=0;G.onP=0;for(const e of G.L){e.foes=0}for(const e of G.L)if(!e.dead&&!e.rout&&e!==P){if(e.tgt===P){G.onP++;if(e.tok)G.tok++}else if(e.tgt)e.tgt.foes++}
-    formation(dt);playerTick(dp,real);for(const e of G.L.slice())if(e!==P)ai(e,e===P.hold?dp:dt);separate();if(st==='jeu')director(dt);
+    formation(dt);duel(dt);playerTick(dp,real);for(const e of G.L.slice())if(e!==P)ai(e,e===P.hold?dp:dt);separate();if(st==='jeu')director(dt);
     if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=0}if(G.fury<3&&st==='jeu')G.fury=min(3,G.fury+dt*.006)}
   else for(const e of G.L){e.vx=e.vz=0;if(st==='intro'){if(e!==P&&!e.clip&&G.introT>.6&&rnd()<dt*1.6)e.play(e.shield&&e.wp!=='spear'?'bang':'cheer',rnd(.9,1.2));if(e.clip)e.ct+=dt*e.rate}else e.gw=damp(e.gw,e.isPlayer?0:.0,4,dt)}
   // cadavres : on garde les plus récents
@@ -128,7 +128,7 @@ function draw(real,dt){L0N=0;const c=G.cam,P=G.P;for(const a of R.chars)for(cons
     if(!e.isPlayer&&G.state!=='menu'){const ax=P.x-c.x,az=P.z-c.z,ll=ax*ax+az*az,u=((e.x-c.x)*ax+(e.z-c.z)*az)/ll,w=hypot(e.x-c.x-ax*u,e.z-c.z-az*u);e.hid=(u>-.2&&u<.86&&w<lerp(1.0,.62,u)||hypot(e.x-c.x,e.z-c.z)<1.45*e.scale)&&!e.dead&&e.state!=='held'&&e.state!=='exec'}else e.hid=false;
     drawFighter(e,c);
     if(e.team&&!e.dead&&G.state==='jeu'){const top=e.gy+e.scale*2.12+e.h;if(e.hpT>0&&e.state!=='down'&&e.state!=='exec'&&!e.T.boss)mark(e.x,top,e.z,21,0,max(0,e.hp/e.max),max(0,e.hp/e.max)+clamp(e.hpT-1.9)*.3,1);
-      const cl=e.clip;if(e.tgt===P&&cl&&cl.hit.length&&!cl.arr&&e.ct<cl.hit[0])mark(e.x,top+.20,e.z,12,2,smooth(0,.10,e.ct),0,0);
+      const cl=e.clip;if(e.tgt===P&&cl&&cl.hit.length&&!cl.arr&&e.ct<cl.hit[0]){const u=e.tele?clamp(e.tw/e.tele):.5,w=e.tele&&e.tele-e.tw<G.diff.par?1:0;mark(e.x,top+.26,e.z,w?25:21,2,smooth(0,.12,e.tele?e.tw:e.ct),u,w)}
       else if((e.as===2||e.T.boss)&&!e.stunT&&e.state===''){const d=hypot(e.x-c.x,e.z-c.z);if(d<22)mark(e.x,top+.16,e.z,4.6,4,.85*smooth(22,16,d),0,0)}}}
   if(G.state==='jeu'&&!P.dead){if(G.slow)for(const e of G.L)if(e.team&&!e.dead&&D2(P,e)<7)mark(e.x,0,e.z,.66,1,G.rt,G.marked.has(e.id)?0:1,.9);
     const ni=nearItem(2.4);for(const i of G.items)if(i.pick&&(i.mine||i===ni)&&(i.st==='rest'||i.st==='stuck'&&i.in.dead)){const d=hypot(i.x-P.x,i.z-P.z);if(d<30)mark(i.x,ground(i.x,i.z)+.75+.06*sin(G.rt*4),i.z,i.mine?8:5.5,3,(i.mine?.9:.55),0,0)}
@@ -152,11 +152,12 @@ function packWarriors(W){const hd=[];let o=0;const ch=[];for(const a of W){hd.pu
   const j=new TextEncoder().encode(JSON.stringify(hd));let b=8+j.length;b+=(4-b%4)%4;const out=new Uint8Array(b+o);new Uint32Array(out.buffer,0,2).set([j.length,1]);out.set(j,8);for(const[q,d]of ch)out.set(d,b+q);return out}
 async function load(){const bar=v=>{$('#jauge').style.transform=`scaleX(${v})`},pauseT=()=>new Promise(r=>setTimeout(r,0));
   R.wantLow=store.get('qual','auto')==='bas';buildPrograms();bar(.05);await pauseT();initTargets();R.noise=noiseTexture();for(const p of detailTexture()){bar(.05+p*.15);await pauseT()}
+  const sons=fetch('donnees/sons.bin').then(r=>r.ok?r.arrayBuffer():0).then(b=>{if(b)lireSons(b)}).catch(()=>{});
   let W=null;try{const r=await fetch('donnees/guerriers.bin');if(r.ok){const b=await r.arrayBuffer();if(b.byteLength>1e5)W=unpackWarriors(b)}}catch(e){}
   if(!W){W=[];$('#chargeT').textContent='Sculpture des guerriers…';for(let i=0;i<ARCH.length;i++){const g=buildWarrior(ARCH[i]);let r,k=0;while(!(r=g.next()).done){bar(.2+.45*(i+min(k++/7,1))/5);await pauseT()}W.push(r.value.map(q=>q.upload()))}}
   R.war=W;bar(.66);$('#chargeT').textContent='Le fjord, les armes, les cris…';await pauseT();const wg=weaponGeos();R.wm={};for(const k in wg)R.wm[k]=wg[k].upload();const sc=scenery();R.near=sc.near.upload();R.far=sc.far.upload();bar(.74);await pauseT();
   R.terr=terrainMesh();R.mount=mountainMesh();R.grass=grassMesh(6500);R.water=simpleVAO(new Float32Array([-1400,-900,-38,-900,-1400,900,-38,900]),2);bar(.8);await pauseT();
-  let k=0;for(const _ of synthAll()){bar(.8+.12*min(1,k++/12));await pauseT()}for(let i=0;i<GLX.progs.length;i++){finish(GLX.progs[i]);if(i%4===3){bar(.92+.08*i/GLX.progs.length);await pauseT()}}
+  await sons;let k=0;for(const _ of synthAll()){bar(.8+.12*min(1,k++/12));await pauseT()}for(let i=0;i<GLX.progs.length;i++){finish(GLX.progs[i]);if(i%4===3){bar(.92+.08*i/GLX.progs.length);await pauseT()}}
   applyQuality(store.get('qual','auto'));makeCrowd();R.preset=PRESETS[G.selB||0];resetWorld();newPlayer();setupMenu();G.state='menu';G.ready=true;bar(1);UI.show('menu');lastT=performance.now();requestAnimationFrame(frame)}
 function uploadRaw(buf,idx,n,f0,fn){const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,buf,gl.STATIC_DRAW);
   gl.vertexAttribPointer(0,3,gl.FLOAT,false,VSIZE,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,VSIZE,12);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,VSIZE,16);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,VSIZE,20);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,VSIZE,24);for(let i=0;i<5;i++)gl.enableVertexAttribArray(i);

@@ -2,17 +2,20 @@
 // 10. COMBATTANTS : état, animation, envoi au rendu
 // ============================================================
 let UID=0;const _T=new Float32Array(NP),_C=new Float32Array(NP),FEET=[26,27,28,29,30,31,32,33];
-const GP=pose(REST_P,GUARD),GMASKI=[1,2,6,7,8,9,11,12,13,20,21,22,23,24,25];
+const PIEDS={ax1:1,ax3:1,ax5:1,ax7:1,ax8:1,sp1:1,sp2:1,sp5:1,sw1:1};
+const GPS=GARDES.map(g=>pose(REST_P,g)),GMASKI=[1,2,6,7,8,9,11,12,13,20,21,22,23,24,25];
 class Fighter{
   constructor(arch,row){this.id=++UID;this.arch=arch;this.row=row;this.K=mk();this.P=new Float32Array(NP);this.P0=new Float32Array(NP);
     this.x=0;this.z=0;this.h=0;this.vh=0;this.yaw=0;this.vx=0;this.vz=0;this.scale=1;this.base=BASES.axe;this.baseName='axe';
-    this.clip=null;this.ct=0;this.rate=1;this.bT=1;this.bD=.1;this.phase=rnd();this.lspd=0;this.lvx=0;this.lvz=0;this.gw=0;this.guard=false;
+    this.clip=null;this.ct=0;this.rate=1;this.bT=1;this.bD=.1;this.phase=rnd();this.lspd=0;this.lvx=0;this.lvz=0;this.gw=0;this.guard=false;this.gv=0;this.gq=new Float32Array(GPS[0]);this.va=null;this.tele=0;this.tw=0;
     this.fl=[0,0,0,0,0,0];this.cp=[.1,0,.1,0,0,0,0,0];this.spin=0;this.rag=null;this.rj=null;this.rjT=0;this.hasCape=!!ARCH[arch].cape;
     this.wp='axe';this.shield=true;this.back=null;this.tint=[.2,.3,.4];this.seed=rnd();this.pat=0;this.blood=0;this.bw=0;this.flash=0;this.stuck=[];
     this.hp=this.max=60;this.dead=false;this.t=rnd(9);this.turn=0;this.vyaw=0;this.P.set(this.base)}
   setWeapon(w){this.wp=w;this.baseName=this.dual?'dual':w||'fist';this.base=BASES[this.baseName]||BASES.axe;this.fade(.16)}
   fade(d){this.P0.set(this.P);this.bT=0;this.bD=d}
-  play(name,rate=1){const c=CLIPS[name];this.clip=c;this.ct=0;this.rate=rate;this.hi=0;this.fade(c.bt||.09);return c}
+  play(name,rate=1){const c=CLIPS[name];this.clip=c;this.ct=0;this.rate=rate;this.hi=0;this.tele=0;this.tw=0;this.fade(c.bt||.09);
+    // chaque geste est unique : plan de coupe, amplitude, flexion, pied d'appui
+    const f=c.hit.length&&!c.full&&!c.thr&&!c.grab&&!c.arr,p=c.type==='p';this.va=f?[rnd(-1,1)*(p?.12:.24),rnd(-.14,.18),rnd(-.07,.07),rnd(-.06,.015),!c.spin&&!c.duo&&PIEDS[name]&&rnd()<.42?1:0]:c.blk||c.par?[rnd(-.14,.14),rnd(-.2,.25),rnd(-.08,.08),rnd(-.06,0),0]:null;return c}
   stop(d=.14){if(this.clip){this.clip=null;this.fade(d)}this.spin=0}
   flinch(p,y,r){this.fl[3]+=p;this.fl[4]+=y;this.fl[5]+=r}
   animate(dt){
@@ -24,11 +27,14 @@ class Fighter{
     let wk=smooth(.15,1.0,this.lspd);const tq=abs(this.turn)>2&&this.lspd<.6?min(1,abs(this.turn)/5)*.6:0;
     this.phase=(this.phase+dt/lerp(1.02,.60,clamp((this.lspd-.8)/4.2))*(wk>.01?1:tq?1.2:0))%1;
     if(wk>.01)locomotion(T,this,wk);else if(tq){const a=this.phase*TAU;T[27]+=max(0,sin(a))*.10*tq;T[30]+=max(0,-sin(a))*.10*tq}
-    const g=this.gw;if(g>.01){for(const i of GMASKI)T[i]=lerp(T[i],GP[i],g);if(wk>.01)T[6]-=.05*g}
+    const g=this.gw;{const q=this.gq,G_=GPS[this.gv],k=1-exp(-(g<.05?60:15)*dt),o=sin(this.t*1.7+this.seed*20)*.012;for(const i of GMASKI)q[i]+=(G_[i]-q[i])*k;if(g>.01){q[20]+=o*.2;q[21]+=o*.25}}if(g>.01){for(const i of GMASKI)T[i]=lerp(T[i],this.gq[i],g);if(wk>.01)T[6]-=.05*g}
     let two=this.baseName==='dane'?-.36:0,roll=0;
     if(this.clip){const C=_C,cl=this.clip;let t=this.ct;if(cl.loop)t%=cl.d;sample(C,cl,t);
+      const va=this.va;if(va){const u=clamp(t/cl.d),k=pow(sin(PI*u),.6),a=va[0]*k,ca=cos(a),sa=sin(a),r=(i,x0,y0)=>{const x=C[i]-x0,y=C[i+1]-y0;C[i]=x0+x*ca-y*sa;C[i+1]=y0+x*sa+y*ca};
+        if(cl.blk||cl.par)r(20,.1,.05);else{r(11,-.08,.10);r(14,0,0);r(17,0,0)}C[7]*=1+va[1]*k;C[8]+=va[2]*k;C[1]+=va[3]*k;
+        if(va[4]){const w=smooth(0,cl.hit[0]*.8,t)*(1-smooth(cl.d*.62,cl.d,t));for(let i=0;i<3;i++){const m=i?1:-1,R_=C[26+i],Lf=C[29+i];C[26+i]=lerp(R_,m*Lf,w);C[29+i]=lerp(Lf,m*R_,w)}const f=C[32];C[32]=lerp(f,C[33],w);C[33]=lerp(C[33],f,w);C[4]+=.16*w}}
       if(!cl.full){const w=(cl.lunge?smooth(cl.d*.62,cl.d,this.ct):1)*wk;for(const i of FEET)C[i]=lerp(C[i],T[i],w);C[1]=lerp(C[1],min(C[1],T[1]),w)}
-      if(cl.arr||cl.grab||cl.name[0]==='h'||cl===CLIPS.stun||cl===CLIPS.bash||cl===CLIPS.charge||cl===CLIPS.blk){ // garde l'arme telle que tenue
+      if(cl.arr||cl.grab||cl.name[0]==='h'||cl===CLIPS.stun||cl.bash||cl===CLIPS.charge||cl.blk||cl.par){ // garde l'arme telle que tenue
         if(this.baseName==='spear'){C[14]=lerp(C[14],.1,.7);C[15]=lerp(C[15],.55,.6);C[16]=lerp(C[16],.8,.6)}}
       if(cl.full)for(let i=0;i<NP;i++)T[i]=C[i];else T.set(C);
       if(cl.roll){const u=clamp((this.ct-cl.roll[0])/(cl.roll[1]-cl.roll[0]));roll=u*u*(3-2*u)*.4+u*.6;roll*=TAU;if(this.ct>=cl.roll[1])roll=0}

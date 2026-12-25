@@ -32,7 +32,7 @@ const TYPES={
  huscarl:{arch:2,hp:118,wps:['sword','axe'],shield:1,spd:3.4,dmg:12,cd:[1.2,2.3],blk:.48,arm:.8},
  berserker:{arch:3,hp:100,wps:['axe'],dual:1,spd:5,dmg:11,cd:[.7,1.5],blk:0,poise:.45,scale:1.04},
  jarl:{arch:4,hp:640,wps:['dane'],spd:3.9,dmg:23,cd:[.9,1.8],blk:0,poise:.86,scale:1.17,boss:1,arm:.85}};
-const DIFF={facile:{n:'Facile',tot:40,al:30,dmg:.45,tok:2,win:.42,reg:2.4,grp:2,esp:9.5,pause:[2.2,3.6],thr:[8,13]},normal:{n:'Normal',tot:56,al:32,dmg:.65,tok:3,win:.50,reg:1.3,grp:3,esp:8.6,pause:[1.1,2.4],thr:[5.5,9]},brutal:{n:'Brutal',tot:72,al:34,dmg:1.15,tok:4,win:.62,reg:.7,grp:3,esp:7.8,pause:[.4,1.4],thr:[3.5,6]}};
+const DIFF={facile:{n:'Facile',tot:40,al:30,dmg:.45,men:1,tele:.98,par:.46,rep:[1.0,1.7],reg:2.4,grp:2,esp:9.5,pause:[2.2,3.6],thr:[8,13]},normal:{n:'Normal',tot:56,al:32,dmg:.75,men:1,tele:.80,par:.40,rep:[.40,.90],reg:1.3,grp:3,esp:8.6,pause:[1.1,2.4],thr:[5.5,9]},brutal:{n:'Brutal',tot:72,al:34,dmg:1.15,men:1,tele:.60,par:.31,rep:[.12,.40],reg:.7,grp:3,esp:7.8,pause:[.4,1.4],thr:[3.5,6]}};
 const CAPS={haut:[17,8,14],moyen:[15,7,11],bas:[11,5,6]};
 const ARENA=33;
 const TA=[.038,.100,.180],TE=[[.205,.022,.016],[.160,.018,.016],[.225,.038,.018],[.115,.015,.016]],LA=[TA,[.045,.115,.200],[.070,.130,.190],[.028,.075,.145],[.270,.265,.245]],LE=[TE[0],TE[1],TE[2],TE[3],[.032,.026,.027]]; // bleu et lin clair d'un côté, rouge et noir de l'autre
@@ -97,9 +97,9 @@ function applyHit(a,v,o){ // renvoie hit | block | parry | miss
   if(v===P&&P.hold&&!o.thr){const f=abs(wrap(ANG(P,a)-P.yaw));if(f<1.2){applyHit(a,P.hold,{...o,unblock:1});return'miss'}}
   const front=abs(wrap(atan2(-o.dx,-o.dz)-v.yaw)),px=v.x-o.dx*.25,pz=v.z-o.dz*.25,by=v.gy+1.2*v.scale;
   if(v===P){
-    if(P.gw>.35&&P.guard&&front<1.45&&P.shield){
-      if(G.time-P.guardT<.26&&!o.arrow){G.stats.par++;P.play('parry');play('clang',1,px,pz,1.15);sparks(px,by+.1,pz,22);G.stop=.09;G.cine=max(G.cine,.35);fury(.22);if(!o.thr&&!a.T.boss)stun(a,1.9);else if(a.T.boss){a.play('hitA');a.poiseV=0}UI.pop('Parade !');return'parry'}
-      P.guardP-=o.dmg*(o.unblock?.034:.016);play('block',1,px,pz);splinters(px,by,pz,5);P.play('blk');G.shake=max(G.shake,.25);P.kx+=o.dx*2.4;P.kz+=o.dz*2.4;vib(12);P.shF=.6;
+    if(P.gw>.30&&P.guard&&front<(o.arrow?1.6:2.6)&&P.shield){const gv=a.clip||o.thr?garde(o.thr?null:a):P.gv;P.gv=gv;
+      if(G.time-P.guardT<G.diff.par&&!o.arrow){G.stats.par++;P.play(P.dP=sauf(gv===1?['parH','parA']:gv===4?['parB','parry']:gv===2?['parG','parry','parA']:gv===3?['parD','parA']:['parry','parA','parD','parB'],P.dP),rnd(.95,1.08));G.duT=max(G.duT,1.1);for(const e of G.L)if(e.team&&e!==a&&e.tok)e.tok=false;play('clang',1,px,pz,1.15);sparks(px,by+.1,pz,22);G.stop=.09;G.cine=max(G.cine,.35);fury(.22);if(!o.thr&&!a.T.boss)stun(a,1.9);else if(a.T.boss){a.play('hitA');a.poiseV=0}UI.pop('Parade !');return'parry'}
+      P.guardP-=o.dmg*(o.unblock?.034:.016);play('block',1,px,pz);splinters(px,by,pz,5);P.play(P.dB=P.dB===BLKS[gv]?pick(gv===0?['blkG','blkD']:gv===1?['blk','blkG']:['blk']):BLKS[gv],rnd(.9,1.1));if(!o.thr&&!o.arrow&&a.play&&!a.T.boss){a.kx-=o.dx*2.2;a.kz-=o.dz*2.2;a.chain=0}G.shake=max(G.shake,.25);P.kx+=o.dx*2.4;P.kz+=o.dz*2.4;vib(12);P.shF=.6;
       if(P.guardP<=0){P.guardP=0;P.guardBrk=1.6;P.play('hitA');play('crack',.8);UI.pop('Garde brisée');G.shake=.6}return'block'}
     const d=o.dmg*(o.thr||o.arrow?1:1);P.hp-=d;P.lastHurt=G.time;G.hurt=min(1,G.hurt+.45+d*.02);G.shake=max(G.shake,.3+d*.02);vib(35);bleed(px,by,pz,-o.dx*.3,-o.dz*.3,10,.8);impact(o.type||'s',o.heavy||0,1,null,0,.8);if(rnd()<.6)play('mal',.75,null,0,.92);P.blood=min(.48,P.blood+.04);P.flinch(-2.4,rnd(-3,3),rnd(-2,2));P.kx+=o.dx*(o.push||2);P.kz+=o.dz*(o.push||2);
     if(P.hold&&d>14)release(false);
@@ -109,13 +109,13 @@ function applyHit(a,v,o){ // renvoie hit | block | parry | miss
   // garde des autres combattants
   const st=v.state==='down'||v.state==='held'||v.state==='up'||v.stunT>0,busy=v.clip&&v.clip.hit.length&&v.ct<v.clip.d*.7;
   if(v.shield&&!st&&!o.unblock&&front<1.35&&!busy&&rnd()<v.T.blk*(o.heavy?.6:1)*(G.slow&&a===P?.35:1)){
-    v.play('blk');v.gw=1;play('block',.95,v.x,v.z);splinters(px,by,pz,6);v.shF=.5;v.kx+=o.dx*1.6;v.kz+=o.dz*1.6;if(a===P){v.shHp-=o.heavy?1.6:1;if(v.shHp<=0){breakShield(v);stun(v,.9)}}return'block'}
+    v.gv=o.type==='p'?0:o.dir>0?2:o.dir<0?3:rnd()<.5?1:4;v.play(BLKS[v.gv],rnd(.9,1.15));v.gw=1;play('block',.95,v.x,v.z);splinters(px,by,pz,6);v.shF=.5;v.kx+=o.dx*1.6;v.kz+=o.dz*1.6;if(a===P){v.shHp-=o.heavy?1.6:1;if(v.shHp<=0){breakShield(v);stun(v,.9)}}return'block'}
   let d=o.dmg*(v.T.arm||1);if(v.state==='down')d*=1.4;if(v.stunT>0&&a===P)d*=1.5;v.hp-=d;if(a===P){v.hpT=2.6;if(v.team&&!v.as)enChasse(v,2)}v.lastBy=a;
   v.flinch(o.type==='b'?-3.2:-2.4,(o.dir||rnd(-1,1))*-4,rnd(-1.5,1.5));v.kx+=o.dx*(o.push||1.6);v.kz+=o.dz*(o.push||1.6);
   const near=D2(v,P)<14;
   if(o.type==='b'){impact('b',o.heavy||0,v.T.arch===2||v.T.arch===4,v.x,v.z,a===P?.95:.6);if(near&&rnd()<.5)bleed(px,by+.32,pz,o.dx,o.dz,4,.5)}
   else{impact(o.type||'s',o.heavy||0,v.T.arch===2||v.T.arch===4,v.x,v.z,a===P?1:.6,v.hp<=0);bleed(px,by+rnd(-.1,.2),pz,o.dx+(o.dir||0)*o.dz*.8,o.dz-(o.dir||0)*o.dx*.8,near?(o.heavy?34:20):7,o.heavy?1.25:1);v.blood=min(.50,v.blood+(o.heavy?.17:.11));a.bw=min(.56,a.bw+.08);if(a===P)a.blood=min(.42,a.blood+.006)}
-  if(v.hp>0&&rnd()<.5)play('mal',.62,v.x,v.z,v.tim);
+  if(v.hp>0&&rnd()<.24)play('mal',.34,v.x,v.z,v.tim);
   if(v.hp<=0){kill(v,a,o);return'hit'}
   if(o.launch||o.knock){knock(v,o.dx*(o.push||3)*.8,o.knock||2.8,o.dz*(o.push||3)*.8,1.0);return'hit'}
   if(v.state!=='held'&&v.state!=='down'){const pz_=v.T.poise||0;v.poiseV=(v.poiseV??1)-(o.heavy?.5:.2);if(rnd()>pz_||v.poiseV<0){v.poiseV=1;v.play(o.type==='p'||o.type==='b'&&rnd()<.6?'hitC':(o.dir||rnd(-1,1))>0?'hitA':'hitB',a===P?.9:1.1);v.cd=max(v.cd,.35);v.tok=false}}
@@ -126,7 +126,7 @@ function kill(v,a,o){v.dead=true;v.deadT=0;v.tok=false;const P=G.P;if(P&&P.hold=
   const pw=o.heavy?1.5:1,s=(o.push||2);v.blood=min(.54,v.blood+.10);
   const lent=!v.rag&&!o.launch&&!o.knock&&v!==P&&!v.T.boss&&v.state!=='held'&&v.state!=='exec'&&(o.heavy||0)<2&&rnd()<.38;if(lent){v.agT=rnd(.75,1.5);v.vx=v.vz=0;v.stunT=0;v.play('agony',rnd(.9,1.15))}
   else if(!v.rag)v.startRag(o.dx*(1.3*pw+s*.35)+v.kx*.3,(o.launch?3.4:.5+rnd(.9)),o.dz*(1.3*pw+s*.35)+v.kz*.3,[[1,o.dx*3*pw+(o.dir||0)*o.dz*1.6,.8,o.dz*3*pw-(o.dir||0)*o.dx*1.6],[2,o.dx*2.4*pw,.5,o.dz*2.4*pw]]);
-  v.state='dead';rnd()<.68?play('death',.80,v.x,v.z,v.tim||1):play('mal',.7,v.x,v.z,(v.tim||1)*.82);if(o.type!=='b')bleed(v.x,v.gy+1.35,v.z,o.dx,o.dz,o.heavy?40:24,1.4);
+  v.state='dead';rnd()<.55?play('death',.42,v.x,v.z,v.tim||1):play('mal',.4,v.x,v.z,(v.tim||1)*.82);if(o.type!=='b')bleed(v.x,v.gy+1.35,v.z,o.dx,o.dz,o.heavy?40:24,1.4);
   if(v.wp){const p=v.joint(10);dropItem(v.wp,p,rnd(-1.4,1.4),rnd(1,2.4),rnd(-1.4,1.4));v.wp=null}if(v.dual){v.dual=false}
   if(v.shield){dropItem('shield',v.joint(7),rnd(-1,1),rnd(.8,2),rnd(-1,1),{tint:v.shT||v.tint,pat:v.pat,seed:v.seed,pick:false});v.shield=false}
   if(v===P){lose();return}
@@ -146,7 +146,8 @@ function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function release(push){const P=G.P,v=P.hold;if(!v)return;P.hold=null;if(P.clip===CLIPS.hold)P.stop();if(v.dead)return;v.state='';v.stop();v.cd=.8;if(push){v.kx+=sin(P.yaw)*5;v.kz+=cos(P.yaw)*5;stun(v,.7)}}
 
 // ---- moment d'impact d'un clip ----
-function arcHit(e,c,o={}){const P=G.P,slow=G.slow&&e===P,rc=(o.reach||c.reach)*e.scale+(slow?.7:0),ar=slow&&c.type!=='p'?2.4:(o.arc||c.arc)+(slow?.4:0);let n=0,best=0;const S=e===P?G.L.slice():[e.tgt];if(e!==P&&c.arc>1)for(const v of G.L)if(v!==e.tgt&&v.team!==e.team&&D2(e,v)<rc)S.push(v);
+function arcHit(e,c,o={}){if(c.duo&&e.hi===1)c={...c,dmg:11,type:'b',arc:.95,reach:1.95,dir:0,push:3}; // bouclier d'abord, hache ensuite
+  const P=G.P,slow=G.slow&&e===P,rc=(o.reach||c.reach)*e.scale+(slow?.7:0),ar=slow&&c.type!=='p'?2.4:(o.arc||c.arc)+(slow?.4:0);let n=0,best=0;const S=e===P?G.L.slice():[e.tgt];if(e!==P&&c.arc>1)for(const v of G.L)if(v!==e.tgt&&v.team!==e.team&&D2(e,v)<rc)S.push(v);
   for(const v of S){if(!v||v===e||v.dead||v.team===e.team||v===e.hold)continue;const d=D2(e,v);if(d>rc+.25*v.scale)continue;if(d>.5&&abs(wrap(ANG(e,v)-e.yaw))>ar)continue;const k=1/(d||1),dx=(v.x-e.x)*k,dz=(v.z-e.z)*k;
     let dm=c.dmg||10,q=1;if(e===P){q=(P.wp==='sword'&&!c.bash?1.12:1)*(o.mul||1)*(P.fin===v?6:1)*(G.furieT>0?1.35:1)}else dm=e.T.dmg*(c.heavy?1.35:1)*(v===P?G.diff.dmg:e.team?1.65:1.75);
     const r=applyHit(e,v,{dmg:dm*q*rnd(.9,1.12),dx,dz,dir:c.dir||0,type:c.type||'s',heavy:P.fin===v?2:c.heavy||0,push:o.push||c.push||1.6,unblock:c.unblock||o.unblock||P.fin===v||e===P&&G.furieT>0,launch:c.launch,knock:o.knock});

@@ -3,8 +3,16 @@
 // ============================================================
 const IN={mx:0,my:0,block:false,atkT:0,atk:false,buf:null,cdx:0,cdy:0,camT:0,keys:{}};
 const press=(a)=>{if(G.state!=='jeu')return;IN.buf={a,t:performance.now()}};
-const CANCEL={ax1:.25,ax2:.24,ax3:.42,ax4:.46,sp1:.26,sp2:.27,sp3:.42,axH:.68,spH:.62,bash:.25,thA:.38,thS:.40,pick:.27,grab:.30,holdHit:.28,exec:.62,heave:.42,roll:.54,dive:1.0,whirl:1.24,slam:1.02,charge:.88,hitA:.26,hitB:.26,blk:.05,parry:.10,hold:0,up:.55,stun:9,finA:1.12,finL:1.12,cri:.40,hitC:.30,arrache:.36};
-const COMBO={axe:['ax1','ax2','ax3','ax1','ax2','ax4'],sword:['ax1','ax2','ax1','ax4'],spear:['sp1','sp2','sp3']};
+const CANCEL={ax1:.25,ax2:.24,ax3:.42,ax4:.46,sp1:.26,sp2:.27,sp3:.42,axH:.68,spH:.62,bash:.25,thA:.38,thS:.40,pick:.27,grab:.30,holdHit:.28,exec:.62,heave:.42,roll:.54,dive:1.0,whirl:1.24,slam:1.02,charge:.88,hitA:.26,hitB:.26,blk:.05,blkH:.05,blkG:.05,blkD:.05,blkB:.05,parry:.10,parH:.10,parG:.10,parD:.10,parB:.10,parA:.12,ax5:.27,ax6:.29,ax7:.28,ax8:.22,ax9:.46,axW:.70,sw1:.26,sp4:.28,sp5:.32,sp6:.40,bash2:.26,hold:0,up:.55,stun:9,finA:1.12,finL:1.12,cri:.40,hitC:.30,arrache:.36};
+// Répertoire : [geste, côté de départ, côté d'arrivée, poids]. D droite, G gauche, * peu importe.
+const COUPS={axe:[['ax1','D','G',1.2],['ax5','D','G',1.1],['ax3','*','D',.8],['ax8','D','D',.55],['ax9','D','D',.7],['ax4','D','G',.35],['ax2','G','D',1.2],['ax6','G','D',1],['ax7','G','D',1.1]],
+ sword:[['ax1','D','G',1.1],['ax5','D','G',1.1],['sw1','D','D',1],['ax3','*','D',.5],['ax4','D','G',.3],['ax2','G','D',1.1],['ax7','G','D',1.2],['ax6','G','D',.8]],
+ spear:[['sp1','*','D',1],['sp2','*','D',1],['sp4','*','D',1],['sp6','*','D',.8],['sp5','D','D',.8],['sp3','*','D',.4]]};
+// choisit un coup différent des deux derniers, qui part de là où l'arme se trouve
+function coup(k,t){const P=G.P,now=G.rt;if(now-P.lastA>.85||P.ck!==k)P.cote='D';P.ck=k;P.lastA=now;P.der=P.der||[];let n=0;for(const v of G.L)if(v.team&&!v.dead&&D2(P,v)<2.8)n++;
+  let S=0;const L=COUPS[k].filter(c=>(c[1]==='*'||c[1]===P.cote)&&!P.der.includes(c[0])).map(c=>{const q=CLIPS[c[0]];let w=c[3];if(n>1&&q.arc>1)w*=1.7;if(n<2&&c[0]==='ax4')w*=.3;if(t&&t.state==='down')w*=q.low||c[0]==='ax3'?4:.4;if(t&&D2(P,t)>2.9&&(c[0]==='ax8'||c[0]==='ax6'))w*=.4;S+=w;return[c,w]});
+  let r=rnd()*S,c=L[0][0];for(const[x,w]of L){c=x;if((r-=w)<=0)break}P.cote=c[2];P.der.push(c[0]);if(P.der.length>2)P.der.shift();return c[0]}
+const sauf=(L,d)=>pick(L.filter(x=>x!==d));
 function stick(){if(G.state!=='jeu')return{x:0,z:0,m:0,lx:0,ly:0};let x=IN.mx,y=IN.my;const k=IN.keys;if(k.KeyW||k.ArrowUp)y=1;if(k.KeyS||k.ArrowDown)y=-1;if(k.KeyA||k.ArrowLeft)x=-1;if(k.KeyD||k.ArrowRight)x=1;let m=hypot(x,y);if(m>1){x/=m;y/=m;m=1}
   const s=sin(G.cy),c=cos(G.cy);return{x:s*y-c*x,z:c*y+s*x,m,lx:x,ly:y}}
 function findTarget(r,dir,cone=PI){const P=G.P;let b=null,bs=1e9;for(const v of G.L){if(!v.team||v.dead||v.rout&&D2(P,v)>4||v===P.hold)continue;const d=D2(P,v);if(d>r)continue;const a=abs(wrap(ANG(P,v)-dir));if(a>cone)continue;let s=d+a*(d>1.6?1.9:.9)+(v.state==='down'?1.6:0);if(G.slow&&G.marked&&G.marked.has(v.id))s+=5;if(s<bs){b=v;bs=s}}return b}
@@ -18,13 +26,13 @@ function act(a){const P=G.P,S=stick(),dir=S.m>.3?atan2(S.x,S.z):null;
     if(a==='roll'){release(true)}}
   if(a==='atk'||a==='heavy'){
     if(!P.wp){if(P.back){P.wp=P.back;P.back=null;P.reeq=0;P.setWeapon(P.wp)}else if(nearItem(2.1)){act('pick');return}} // mains vides : la seconde arme, sinon celle qui traîne au sol, sinon le bouclier
-    if(!P.wp||a==='atk'&&P.guard&&P.shield)a='bash';
-    const k=P.wp||'bash',now=G.rt;if(now-P.lastA>1.1||P.ck!==k)P.combo=0;P.ck=k;P.lastA=now;
-    let n=a==='bash'?'bash':a==='heavy'?(k==='spear'?'spH':'axH'):COMBO[k][P.combo++%COMBO[k].length];
+    if(!P.wp||a==='atk'&&P.guard&&P.shield&&(IN.block||IN.keys.ShiftLeft))a='bash';
+    const k=P.wp||'bash';
     const t=findTarget(G.slow?7:a==='heavy'?4.6:3.9,dir??P.yaw,dir!==null?1.35:PI);
+    let n=a==='bash'?(P.dB=sauf(['bash','bash2'],P.dB)):a==='heavy'?(k==='spear'?'spH':(P.dH=sauf(['axH','axW'],P.dH))):coup(k,t);
     P.fin=null;if(t&&a!=='bash'&&!t.T.boss&&!t.rag&&(t.stunT>0||t.hp<t.max*.34)&&D2(P,t)<3&&(t.stunT>0||G.rt>G.nextFin)){P.fin=t;n=k==='spear'?'finL':'finA';G.nextFin=G.rt+4.5;P.inv=1.5;G.finS=rnd()<.5?-1:1}
     if(t)facing(t);else if(dir!==null)P.yaw=dir;
-    const c=pPlay(n,(P.wp==='sword'&&k==='sword'?1.18:1.06)*(P.fin?.96:1)),d=t?D2(P,t):0;P.lun=P.fin?0:t?clamp(d-c.reach*.70,-.2,G.slow?5:a==='heavy'?2.8:2.5):c.lunge[2];
+    const c=pPlay(n,(P.wp==='sword'&&k==='sword'?1.18:1.06)*(P.fin?.96:rnd(.96,1.06))),d=t?D2(P,t):0;P.lun=P.fin?0:t?clamp(d-c.reach*.70,-.2,G.slow?5:a==='heavy'?2.8:2.5):c.lunge[2];
     if(rnd()<(c.heavy?.8:.3))play(c.heavy?'shout':'grunt',.55);P.swT=c.hit[0]-.09;return}
   if(a==='grab'){const t=findTarget(3.4,dir??P.yaw,dir!==null?1.3:PI);if(t)facing(t);else if(dir!==null)P.yaw=dir;pPlay('grab',1.05);P.lun=t?clamp(D2(P,t)-.95,0,2.2):.8;return}
   if(a==='roll'){P.yaw=dir??P.yaw;const dive=S.m>.75&&hypot(P.vx,P.vz)>3.6;pPlay(dive?'dive':'roll',dive?1:1.05);P.rv=dive?7.2:5.6;P.hitS=new Set();if(dive){P.vh=2.5;P.h=.02;play('shout',.5)}play('air',.5);P.inv=dive?.0:.42;P.guard=false;return}
@@ -39,8 +47,8 @@ function playerTick(dt,real){const P=G.P,S=stick();P.lvY=P.yaw;if(P.dead){bodyTi
   P.inv=max(0,P.inv-dt);if(P.state==='down'){bodyTick(P,dt);if(!P.rag&&P.state==='down')P.state='up';return}if(P.state==='up'&&(!P.clip||P.clip.name!=='up'))P.state='';
   if(P.reeq>0){P.reeq-=dt;if(P.reeq<=0){P.wp=P.back;P.back=null;P.setWeapon(P.wp)}}
   // garde
-  const c=P.clip,free=!c||P.ct>=(CANCEL[c.name]??c.d),wantG=G.state==='jeu'&&(IN.block||IN.keys.ShiftLeft)&&P.shield&&!P.hold&&!(P.guardBrk>0);P.guardBrk=max(0,(P.guardBrk||0)-dt);
-  const g=wantG&&(free||c&&(c.name==='blk'||c.name==='parry'||c.name==='bash'));if(g&&!P.guard)P.guardT=G.time;P.guard=g;P.gw=damp(P.gw,g?1:0,g?26:12,dt);P.guardP=min(1,P.guardP+dt*(g?.05:.24));
+  const c=P.clip,free=!c||P.ct>=(CANCEL[c.name]??c.d),bk=!!(IN.block||IN.keys.ShiftLeft);if(bk&&!P.bk0)P.tap=.34;P.bk0=bk;P.tap=max(0,(P.tap||0)-real);const wantG=G.state==='jeu'&&(bk||P.tap>0)&&P.shield&&!P.hold&&!(P.guardBrk>0),coupe=c&&c.hit.length&&!c.heavy&&!c.full&&!c.thr&&!c.arr&&!c.grab&&!c.spin&&(P.ct<c.hit[0]-.03||P.ct>c.hit[0]+.03);P.guardBrk=max(0,(P.guardBrk||0)-dt);
+  const g=wantG&&(free||coupe||c&&(c.blk||c.par||c.bash));if(g&&coupe&&!c.bash)P.stop(.07);if(g&&!P.guard)P.guardT=G.time;P.guard=g;{const m=G.menace;if(g&&m&&m!==P.gvM){P.gvM=m;P.gv=garde(m)}else if(!m)P.gvM=null;if(!g)P.gvN=rnd()*3|0;else if(!m&&!P.gvM&&G.time-P.guardT<.02)P.gv=[0,2,3][P.gvN]}P.gw=damp(P.gw,g?1:0,g?26:12,dt);P.guardP=min(1,P.guardP+dt*(g?.05:.24));
   if(G.state==='gagne'){IN.buf=null;IN.atk=false;if(P.hold)release(false);if(!P.clip&&G.ended++>20)P.play('cheer',.9)}
   if(P.stuck.length){P.stkT=(P.stkT||0)+dt;if(P.stkT>.5&&free&&!IN.buf&&!P.hold&&(!P.guard||P.stkT>2)&&nmOk(P)){pPlay('arrache');play('grunt',.8)}else if(P.stkT>4)arrache(P)}else P.stkT=0; // une lance ne reste pas dans le corps
   if(!P.wp&&!P.back&&!P.clip&&!(P.reeq>0)&&!P.hold&&G.state==='jeu'&&nearItem(1.35))act('pick');
@@ -49,13 +57,13 @@ function playerTick(dt,real){const P=G.P,S=stick();P.lvY=P.yaw;if(P.dead){bodyTi
   if(IN.buf){const a=IN.buf.a,urgent=a==='roll'&&c&&!['hitA','hitB','hitC','finA','finL','whirl','slam','charge','roll','dive','exec','up'].includes(c.name);if(free||urgent){IN.buf=null;act(a)}}
   if(IN.atk&&IN.atkT&&now-IN.atkT>300&&free&&!P.hold){IN.atkT=0;act('heavy')}
   // vitesse
-  const cl=P.clip,nm=cl&&cl.name;let sp=0;const run=S.m>.55?5.3:2.4;if(!cl||nm==='blk'||nm==='hold'||P.ct>=(CANCEL[nm]??9)+.03&&nm!=='up')sp=S.m>.12?(P.guard?2.1:P.hold?2.2:run*(S.m>.55?1:S.m/.55)):0;else if(nm==='whirl')sp=S.m*3.4;else if(nm==='arrache')sp=S.m*2.6;else if(cl&&!cl.full&&!cl.lunge)sp=S.m*1.2;
-  if(sp&&cl&&P.ct>=(CANCEL[nm]??9)+.03&&nm!=='hold'&&nm!=='blk'&&nm!=='whirl')P.stop(.12);
+  const cl=P.clip,nm=cl&&cl.name;let sp=0;const run=S.m>.55?5.3:2.4;if(!P.clip||cl.blk||nm==='hold'||P.ct>=(CANCEL[nm]??9)+.03&&nm!=='up')sp=S.m>.12?(P.guard?2.1:P.hold?2.2:run*(S.m>.55?1:S.m/.55)):0;else if(nm==='whirl')sp=S.m*3.4;else if(nm==='arrache')sp=S.m*2.6;else if(cl&&!cl.full&&!cl.lunge)sp=S.m*1.2;
+  if(sp&&P.clip&&P.ct>=(CANCEL[nm]??9)+.03&&nm!=='hold'&&!cl.blk&&nm!=='whirl')P.stop(.12);
   if(P.lastHurt&&G.time-P.lastHurt>5&&P.hp<P.max)P.hp=min(P.max,P.hp+G.diff.reg*dt);
   const m=S.m||1,tx=S.x/m*sp,tz=S.z/m*sp;P.vx=damp(P.vx,tx,sp?11:13,dt);P.vz=damp(P.vz,tz,sp?11:13,dt);
-  let near=null;if(!cl||nm==='blk'||nm==='hold')near=findTarget(P.guard?8:4.6,P.guard?G.cy:P.yaw,P.guard?1.4:PI);P.near=near;
-  let wy=null;if(P.hold)wy=S.m>.3?atan2(S.x,S.z):null;else if(P.guard)wy=near?ANG(P,near):G.cy;else if(sp>.1&&(!cl))wy=atan2(S.x,S.z);else if(!cl&&near)wy=ANG(P,near);else if(!cl&&!near&&S.m<.1)wy=null;
-  const py=P.yaw;if(wy!==null)P.yaw=dampA(P.yaw,wy,P.hold?5:P.guard?12:sp>.1?13:7,dt);P.turn=damp(P.turn,wrap(P.yaw-py)/max(dt,.001),12,dt);P.look=near&&!P.guard&&sp>.1?clamp(wrap(ANG(P,near)-P.yaw),-.9,.9)*.7:0;
+  let near=null;if(!cl||cl.blk||nm==='hold')near=findTarget(P.guard?8:4.6,P.guard?G.cy:P.yaw,P.guard?1.4:PI);P.near=near;
+  let wy=null;if(P.hold)wy=S.m>.3?atan2(S.x,S.z):null;else if(P.guard)wy=G.menace?ANG(P,G.menace):near?ANG(P,near):G.cy;else if(sp>.1&&(!cl))wy=atan2(S.x,S.z);else if(!cl&&near)wy=ANG(P,near);else if(!cl&&!near&&S.m<.1)wy=null;
+  const py=P.yaw;if(wy!==null)P.yaw=dampA(P.yaw,wy,P.hold?5:P.guard?(G.menace?30:12):sp>.1?13:7,dt);P.turn=damp(P.turn,wrap(P.yaw-py)/max(dt,.001),12,dt);P.look=near&&!P.guard&&sp>.1?clamp(wrap(ANG(P,near)-P.yaw),-.9,.9)*.7:0;
   // mise à mort : la victime est tenue devant le héros jusqu'au coup final
   if(P.fin){const v=P.fin;if(!cl||nm!=='finA'&&nm!=='finL'){if(v.state==='exec'&&!v.dead){v.state='';v.stop();stun(v,.6)}P.fin=null}
     else{P.vx=P.vz=0;if(!v.dead&&!v.rag){const X=P.x+sin(P.yaw)*1.12,Z=P.z+cos(P.yaw)*1.12;v.x=damp(v.x,X,16,dt);v.z=damp(v.z,Z,16,dt);v.vx=v.vz=v.kx=v.kz=0;v.yaw=dampA(v.yaw,P.yaw+PI,14,dt);if(P.ct>.16&&P.ct<.30||P.ct>.64)G.cine=max(G.cine,.05)}}}
@@ -74,7 +82,9 @@ function playerTick(dt,real){const P=G.P,S=stick();P.lvY=P.yaw;if(P.dead){bodyTi
   if(P.clip&&P.clip.name==='dive'){P.vh-=9*dt;P.h=max(0,P.h+P.vh*dt)}
   if(P.hold){const v=P.hold;P.holdT+=dt;v.x=P.x+fx*.64;v.z=P.z+fz*.64;v.yaw=P.yaw+PI;v.vx=P.vx;v.vz=P.vz;if(P.holdT>4.2*(v.T.arch===3?.6:1)&&nm==='hold'){release(false);v.play('bash');P.kx-=fx*4;P.kz-=fz*4;P.play('hitA');play('grunt',.8,v.x,v.z);UI.pop('Il s’est dégagé')}else if(!P.clip)P.play('hold')}
   bodyTick(P,dt)}
-function advance(e,dt){const c=e.clip;if(!c)return;const h=c.hit.length?c.hit[0]:0;e.ct+=dt*e.rate*(e.ct<h-.05?e.win||1:1);while(e.clip===c&&e.hi<c.hit.length&&e.ct>=c.hit[e.hi]){const i=e.hi++;onHit(e,c,i)}if(e.clip===c&&!c.loop&&e.ct>=c.d)e.stop()}
+function advance(e,dt){const c=e.clip;if(!c)return;const h=c.hit.length?c.hit[0]:0;if(e.tele>0&&e.ct<h){ // l'arme monte, reste en l'air, puis s'abat à pleine vitesse : on a le temps de la voir venir
+    e.tw+=dt;const kw=min(c.k[1].t,h-.05),b=e.tele-(h-kw)/1.05,a=min(e.tele*.42,b*.8),u=e.tw;e.ct=u<a?kw*.9*smooth(0,a,u):u<b?kw*(.9+.1*(u-a)/(b-a)):min(h,kw+(u-b)*1.05)}
+  else e.ct+=dt*e.rate*(e.ct<h-.05?e.win||1:1);while(e.clip===c&&e.hi<c.hit.length&&e.ct>=c.hit[e.hi]){const i=e.hi++;onHit(e,c,i)}if(e.clip===c&&!c.loop&&e.ct>=c.d)e.stop()}
 // physique commune : poussées, limites, corps au sol
 function bodyTick(e,dt){
   if(e.rag){e.ragT=(e.ragT||0)+dt;if(e.flyT>0){e.flyT-=dt;const g=e.rag;if(e.flyT>.2)for(const v of G.L)if(v.team&&v!==e&&!v.dead&&v.state!=='down'&&!e.hit.has(v.id)&&hypot(v.x-g.x,v.z-g.z)<1.05){e.hit.add(v.id);const k=1/(hypot(g.v[0],g.v[2])||1);applyHit(G.P,v,{dmg:24,dx:g.v[0]*k,dz:g.v[2]*k,type:'b',push:5,knock:v.T.boss?0:2.4,unblock:1,heavy:1});play('fall',.8,v.x,v.z)}}
@@ -83,7 +93,7 @@ function bodyTick(e,dt){
     const r=hypot(e.x,e.z);if(r>ARENA+3){const g=e.rag;g.v[0]-=e.x/r*dt*20;g.v[2]-=e.z/r*dt*20}return}
   e.x+=(e.vx+e.kx)*dt;e.z+=(e.vz+e.kz)*dt;const k=exp(-6.5*dt);e.kx*=k;e.kz*=k;
   if(!e.rout){const r=hypot(e.x,e.z),lim=e.isPlayer?ARENA:ARENA+(e.rushT>0?9:1);if(r>lim){e.x*=lim/r;e.z*=lim/r}}
-  const s0=e.stp||0,s1=e.phase*2|0;if(s0!==s1){e.stp=s1;const v=hypot(e.vx,e.vz);if(v>1&&(e.isPlayer||rnd()<.3)){play('step',e.isPlayer?.22+.04*v:.25,e.x,e.z);if(v>3.4&&rnd()<.4)dust(e.x,e.z,1,.5)}}}
+  const s0=e.stp||0,s1=e.phase*2|0;if(s0!==s1){e.stp=s1;const v=hypot(e.vx,e.vz);if(v>1&&(e.isPlayer||rnd()<.3)){play(G.pi===1&&SND.neige?'neige':'step',e.isPlayer?.22+.04*v:.25,e.x,e.z);if(v>3.4&&rnd()<.4)dust(e.x,e.z,1,.5)}}}
 
 // ============================================================
 // 15. IA
@@ -115,29 +125,31 @@ function ai(e,dt){const P=G.P,T=e.T;
   if(ligne||!v){ // ---- dans le rang : chacun rejoint sa place, bouclier levé, face à l'adversaire
     const ox=e.sx-e.x,oz=e.sz-e.z,l=hypot(ox,oz)||.001,loin=l>3,face=e.team?PI:0;
     let w=loin?atan2(ox,oz):v&&d<16&&abs(wrap(a-face))<1.15?a:v&&d<5?a:face;e.yaw=dampA(e.yaw,w,cl?tr:6,dt);
-    if(!cl||nm==='blk'){const s=l>.2?min(T.spd*(l>7||e.rushT>0?1.55:1.15),l*1.9):0;dvx=ox/l*s;dvz=oz/l*s;
+    if(!cl||cl.blk){const s=l>.2?min(T.spd*(l>7||e.rushT>0?1.55:1.15),l*1.9):0;dvx=ox/l*s;dvz=oz/l*s;
       if(ligne&&v){
         if(onP&&d<3.3&&G.hc<G.diff.grp+1){enChasse(e,2);G.hc++}else if(!onP&&d<2.7)enChasse(e,1); // on vient à son contact : il se bat
         else if(d<rch+.3&&e.cd<=0&&!onP)aiAttack(e,v);
         else if(d<2.6){dvx-=sin(a)*1.6;dvz-=cos(a)*1.6}
-        else if(e.wp==='spear'&&T.thr&&onP&&!loin&&d>6&&d<18&&G.thrT<=0&&P.state!=='down'&&G.state==='jeu'){G.thrT=rnd(...G.diff.thr);e.play('thS',.62);e.glint=1}
+        else if(e.wp==='spear'&&T.thr&&onP&&!loin&&d>6&&d<18&&G.thrT<=0&&!G.menace&&!G.duN&&visible(e)&&P.state!=='down'&&G.state==='jeu'){G.thrT=rnd(...G.diff.thr);e.play('thS');e.al=0;e.tele=G.diff.tele*1.15;e.glint=1;G.duT=max(G.duT,1.5)}
         else if(!loin&&rnd()<dt*.09)taunt(e)}}
     e.guard=e.shield&&!cl&&!loin&&(e.team||!!v)}
   else{const dx=(v.x-e.x)/(d||1),dz=(v.z-e.z)/(d||1);e.yaw=dampA(e.yaw,a,tr,dt);
-    if(!cl||nm==='blk'){
-      if(onP&&!e.tok&&e.cd<=0&&d<7&&G.tok<G.diff.tok+(T.boss?1:0)&&P.state!=='down'){e.tok=true;G.tok++}
-      const eng=!onP||e.tok,want=eng?rch-.2:3.1+(e.id%4)*.55+(e.wp==='spear'?.7:0);let s=0;
-      if(e.fear>0&&onP){s=d<6?-2.9:0;e.tok=false}else if(d>want+.25)s=e.rushT>0&&d>4?T.spd*1.5:d>7?T.spd*1.32:d>want+1.4?T.spd:T.spd*.72;else if(d<want-.55)s=-2.1;
-      if(!eng&&!e.fear&&d<5.2){e.feT=(e.feT??rnd(1,3))-dt;if(e.feT<-.22)e.feT=rnd(1.2,3.2);if(e.feT<0)s=4.4;else if(d>2.6&&rnd()<dt*.22)taunt(e)}
-      dvx=dx*s;dvz=dz*s;if(!eng||d<want+.4){if(rnd()<dt*.35)e.side*=-1;const q=(eng?.55:1.35)*e.side;dvx+=-dz*q;dvz+=dx*q}
-      if(!e.team){const o=e.sx-e.x;if(abs(o)>3)dvx+=clamp(o*.3,-1,1)}
-      if(d<rch+.35&&e.cd<=0&&eng&&v.state!=='down')aiAttack(e,v)}
-    e.guard=T.blk>0&&e.shield&&!cl&&d<4.6}
+    if(!cl||cl.blk){let s=0;
+      if(onP&&(!e.tok||G.menace&&G.menace!==e||abs(wrap(a+PI-G.cy))>1.05||!visible(e,.94))){ // ---- il attend son tour dans l'arc devant le héros ; pris dans le dos, il le contourne
+        const cur=a+PI,da=wrap((e.tok?G.cy:G.arc+(e.arcA||0))-cur),w=e.fear>0?5.4:e.tok?2.5:e.arcR||3.3,far=d>w+2.6,tg=far?0:clamp(da*2.4,-1,1)*T.spd*(abs(da)>1.2?1.15:.72);
+        s=far?T.spd*(e.rushT>0||d>8?1.5:1.1):clamp((d-w)*2.4,-T.spd*.85,T.spd*.8);
+        dvx=dx*s+cos(cur)*tg;dvz=dz*s-sin(cur)*tg;
+        if(!far&&abs(da)<.35&&!e.fear&&rnd()<dt*.16)taunt(e)}
+      else{const want=rch-.2;if(d>want+.25)s=e.rushT>0&&d>4?T.spd*1.5:d>7?T.spd*1.32:d>want+1.4?T.spd*1.1:T.spd*.8;else if(d<want-.55)s=-2.1;
+        dvx=dx*s;dvz=dz*s;if(d<want+.4){if(rnd()<dt*.35)e.side*=-1;const q=.45*e.side;dvx+=-dz*q;dvz+=dx*q}
+        if(!e.team){const o=e.sx-e.x;if(abs(o)>3)dvx+=clamp(o*.3,-1,1)}
+        if(d<rch+.4&&(onP||e.cd<=0)&&v.state!=='down')aiAttack(e,v)}}
+    const g0=e.guard;e.guard=T.blk>0&&e.shield&&!cl&&d<4.6;if(e.guard&&!g0)e.gv=rnd()*5|0}
   e.turn=damp(e.turn,wrap(e.yaw-py)/max(dt,.001),10,dt);
   // les alliés dégagent l’axe de la caméra
-  if(!e.team&&(!cl||nm==='blk')){const c=G.cam,ax=P.x-c.x,az=P.z-c.z,ll=ax*ax+az*az||1,u=((e.x-c.x)*ax+(e.z-c.z)*az)/ll,wx=e.x-c.x-ax*u,wz=e.z-c.z-az*u,w=hypot(wx,wz);if(u>.1&&u<1.06&&w<1.9){const k=4.2*(1-w/1.9)/(w||.1);dvx+=wx*k;dvz+=wz*k}}
+  if(!e.team&&(!cl||cl.blk)){const c=G.cam,ax=P.x-c.x,az=P.z-c.z,ll=ax*ax+az*az||1,u=((e.x-c.x)*ax+(e.z-c.z)*az)/ll,wx=e.x-c.x-ax*u,wz=e.z-c.z-az*u,w=hypot(wx,wz);if(u>.1&&u<1.06&&w<1.9){const k=4.2*(1-w/1.9)/(w||.1);dvx+=wx*k;dvz+=wz*k}}
   e.gw=damp(e.gw,e.guard?.92:0,9,dt);
-  e.vx=damp(e.vx,dvx,cl&&nm!=='blk'?9:6,dt);e.vz=damp(e.vz,dvz,cl&&nm!=='blk'?9:6,dt);bodyTick(e,dt)}
+  e.vx=damp(e.vx,dvx,cl&&!cl.blk?9:6,dt);e.vz=damp(e.vz,dvz,cl&&!cl.blk?9:6,dt);bodyTick(e,dt)}
 // ---- la ligne de front ----
 // as : 0 dans la ligne, 1 lancé contre les alliés, 2 lancé contre le héros
 function enChasse(e,as){e.as=as;e.asT=0;e.think=0;if(e.clip&&e.clip.loop&&!e.stunT)e.stop(.15);e.tauntT=0}
@@ -160,8 +172,26 @@ function formation(dt){const P=G.P,D=G.diff,en=[],al=[];let hc=0,ac=0;G.thrT-=dt
   if(hc<=(D.grp>2?1:0)&&!G.murN)G.grpT-=dt;
   if(G.grpT<=0&&en.length&&!P.dead){const n=max(1,D.grp-(J?1:0)-(hc>0?1:0)+(G.time<4?1:rnd()<(1-G.left/D.tot)*.5?1:0));if(detache(en,n,2,P))G.grpT=rnd(...D.pause);else G.grpT=.5}
   if(al.length&&ac<=1)G.grpA-=dt;if(G.grpA<=0&&al.length&&en.filter(e=>!e.as).length>=6){detache(en,G.time<4?3:rnd()<.5?3:2,1,pick(al));G.grpA=rnd(2.2,4.5)}}
-function aiAttack(e,v,ch){const P=G.P,b=e.T.boss,on=v===P;let n=b?(rnd()<.42?'da2':'da1'):e.wp==='spear'?pick(['sp1','sp1','sp2']):e.dual?pick(['ax1','ax2','ax3']):pick(['ax1','ax1','ax2','ax2','ax3','ax3',e.shield?'bash':'ax1']);if(ch&&n==='ax1')n='ax2';
-  const c=e.play(n,b?.92:e.wp==='sword'?1.05:.98);e.win=on?G.diff.win*(ch?1.4:b?1.25:1):.55;if(!on)e.rate=.85;e.lun=clamp(D2(e,v)-c.reach*.72*e.scale,0,b?2.4:1.3);if(!ch)e.chain=b?(rnd()<.55?1+(rnd()<.4?1:0):0):e.dual?1+(rnd()<.5?1:0):rnd()<.25?1:0;e.glint=on?1:.3;if(rnd()<(on?.55:.18))play(b?'shout':'grunt',.6,e.x,e.z,b?.72:1)}
+const FRAPPES={spear:['sp1','sp2','sp4','sp5'],axe:['ax1','ax2','ax3','ax5','ax6','ax7'],sword:['ax1','ax2','ax5','ax7','sw1'],dane:['da1','da3','da2']};
+function aiAttack(e,v,ch){const P=G.P,b=e.T.boss,on=v===P,D=G.diff;if(on){if(!e.tok)return;const h=G.rt+D.tele*(ch?.72:1);if(h<(G.nHit||0)+.6)return;G.nHit=h}
+  let L=FRAPPES[e.wp]||FRAPPES.axe;if(e.shield&&e.wp!=='spear'&&rnd()<.14)L=['bash','bash2'];const n=e.dA=sauf(L,e.dA),c=e.play(n,b?.92:e.wp==='sword'?1.05:.98);e.win=.55;if(!on)e.rate=.85;else e.al=0,e.tele=D.tele*(ch?.72:b||c.heavy?1.12:1)*rnd(.94,1.08);
+  e.lun=clamp(D2(e,v)-c.reach*.72*e.scale,0,b?2.4:1.3);if(!ch)e.chain=b?(rnd()<.55?1+(rnd()<.4?1:0):0):e.dual?(rnd()<.6?1:0):rnd()<(on?.20:.25)?1:0;e.glint=on?.8:.3;if(rnd()<(on?.6:.18))play(b?'shout':'grunt',.6,e.x,e.z,b?.72:1)}
+// Quelle garde opposer à un coup : le bouclier monte, descend ou s'ouvre du bon côté
+function garde(m){const c=m&&m.clip;if(!c)return 0;return c.low?4:c.dir===1?2:c.dir===-1?3:c.type==='p'||c.bash?0:1}
+// dans le champ de la caméra, avec une marge
+function visible(e,m=.86){const c=G.cam,a=abs(wrap(atan2(e.x-c.x,e.z-c.z)-G.cy));return a<atan2(Math.tan(c.fov/2)*innerWidth/innerHeight,1)*m}
+// ---- à tour de rôle : un seul ennemi frappe le héros à la fois, toujours dans son champ de vision ----
+function duel(dt){const P=G.P,D=G.diff,A=[];G.duT-=dt;G.menace=null;let mr=9,n=0;G.arc=dampA(G.arc??G.cy,G.cy,1.8,dt);
+  for(const e of G.L){if(!e.team||e.dead||e.rout||e.state!=='')continue;const c=e.clip,w=c&&c.hit.length&&!c.arr&&e.ct<c.hit[0]&&(e.tgt===P);if(w&&e.tele>0){const r=e.tele-e.tw;if(r<mr){mr=r;G.menace=e}}
+    if(e.tgt!==P||!e.as&&!e.T.boss)continue;if(!e.stunT)A.push(e);if(e.tok){n++;e.tokT=(e.tokT||0)+dt;if(!c&&e.tokT>3)e.tok=false}}
+  if(!G.menace)for(const t of G.items)if(t.st==='fly'&&t.own&&t.own.team&&(P.x-t.x)*t.vx+(P.z-t.z)*t.vz>0){G.menace={x:t.x,z:t.z,clip:CLIPS.sp1,vol:1};mr=0;break}
+  G.menR=mr;
+  {const m=G.menace;if(m&&!m.vol){if(mr<D.par&&!m.al){m.al=1;m.glint=1;play('ting',.5,m.x,m.z)}}}
+  if(n<(G.duN||0))G.duT=max(G.duT,rnd(...D.rep));G.duN=n; // un temps mort après chaque passe d'armes
+  if(P.dead||P.state!==''||P.fin||P.hold||P.clip&&(P.clip.name==='dive'||P.clip.name==='roll'||P.clip.name==='slam'))G.duT=max(G.duT,.45);if(G.volley)G.duT=max(G.duT,.8);
+  G.arT=(G.arT||0)-dt;if(G.arT<=0&&A.length){G.arT=.3;const k=A.length,s=min(2.1,.68*(k-1))*(innerHeight>innerWidth?.58:1),q=e=>wrap(ANG(P,e)-G.arc);A.sort((a,b)=>q(a)-q(b));A.forEach((e,i)=>{e.arcA=k<2?0:-s/2+s*i/(k-1);e.arcR=3.15+(i%2)*.55+(e.wp==='spear'?.5:0)})}
+  if(n<D.men&&G.duT<=0&&G.state==='jeu'&&!P.dead){let b=null,bs=1e9;for(const e of A){if(e.tok||e.fear>0||e.clip&&!e.clip.loop&&!e.clip.blk)continue;const d=D2(P,e);if(d>6.5)continue;const a=abs(wrap(ANG(P,e)-G.cy)),s=d*.6+a*1.6+(a>1||!visible(e)?5:0)+(e.id===G.derM?2.2:0)+(e.T.boss?-1.5:0)+rnd(.9);if(s<bs){bs=s;b=e}}
+    if(b){b.tok=true;b.tokT=0;G.derM=b.id;G.duT=.6;if(b.clip&&b.clip.loop)b.stop(.12)}}}
 function separate(){const L=G.L,P=G.P;for(let i=0;i<L.length;i++){const a=L[i];if(a.dead||a.state==='down'||a.state==='held')continue;for(let j=i+1;j<L.length;j++){const b=L[j];if(b.dead||b.state==='down'||b.state==='held')continue;const dx=b.x-a.x,dz=b.z-a.z,q=dx*dx+dz*dz,m=(a.team===b.team?((a===P||b===P)?1.75:1.30):.84)*(a.scale+b.scale)*.5;if(q<m*m&&q>1e-6){const d=sqrt(q),k=(m-d)/d*.5,wa=a===P?(P.clip&&(P.clip.lunge||P.clip.roll)?0:.35):1,wb=b===P?(P.clip&&(P.clip.lunge||P.clip.roll)?0:.35):1;a.x-=dx*k*wa;a.z-=dz*k*wa;b.x+=dx*k*wb;b.z+=dz*k*wb}}}}
 
 // ============================================================
@@ -170,7 +200,7 @@ function separate(){const L=G.L,P=G.P;for(let i=0;i<L.length;i++){const a=L[i];i
 function startBattle(preset,diff){R.preset=PRESETS[preset];G.diff=DIFF[diff];G.pi=preset;resetWorld();const P=newPlayer();P.yaw=0;G.cy=0;G.cpit=CPIT;G.left=G.diff.tot;G.aleft=G.diff.al;const C=CAPS[R.tier];
   G.resE=G.left;G.resA=G.aleft;for(let i=0;i<C[0]-2;i++){const e=spawnF(i%4===3?'lancier':i%7===5?'huscarl':'pillard',1,(i-(C[0]-3)/2)*1.7,17+rnd(-.3,.3),PI);if(e)G.resE--}
   for(let i=0;i<C[1];i++){const e=spawnF(i%4===2?'huscarl':i%4===3?'lancier':'pillard',0,(i-(C[1]-1)/2)*1.75+(i>=C[1]/2?1.5:-1.5),-14.6+rnd(-.3,.3),0);if(e){G.resA--;e.rushT=3}}
-  G.lineZ=17;G.lineX=0;G.alX=0;G.fmT=0;G.grpT=1.5;G.grpA=1.9;G.murT=rnd(9,13);G.murN=0;G.thrT=rnd(5,8);G.hc=0;
+  G.duT=1;G.duN=0;G.arc=0;G.menace=null;G.nHit=0;G.lineZ=17;G.lineX=0;G.alX=0;G.fmT=0;G.grpT=1.5;G.grpA=1.9;G.murT=rnd(9,13);G.murN=0;G.thrT=rnd(5,8);G.hc=0;
   for(const c of G.morts)for(let k=0;k<2;k++)splat(c.x+rnd(-.5,.5),c.z+rnd(-.5,.5),rnd(.35,.75));
   G.nextTh=rnd(3,6);G.stats={exec:0,fur:0,kills:0,par:0,best:0,thr:0,spec:0,t:0};G.combo=0;G.comboT=0;G.time=0;G.rt=0;G.state='intro';G.introT=0;G.volT=rnd(38,48);G.jarl=null;G.fade=0;G.ended=0;IN.buf=null;G.fan=false;document.body.classList.remove('eventail','tient','sage','defaite');IN.atk=IN.block=false;IN.atkT=0;P.x=0;P.z=-13.4;UI.show('jeu');UI.hint(0)}
 function director(dt){const C=CAPS[R.tier],nE=alive(1),nA=alive(0)-1;G.spE-=dt;G.spA-=dt;
@@ -194,7 +224,7 @@ const CPIT=.205;
 function cameraTick(dt){const P=G.P,c=G.cam,por=innerHeight>innerWidth;let dist=por?4.5:3.45,h=1.46,side=por?.30:.66,fov=por?1.20:1.02;
   if(G.state==='menu'||G.state==='charge'){const t=G.menuT=(G.menuT||0)+dt,a=-2.0+sin(t*.11)*.22,fx=P.x,fz=P.z,r=por?3.5:3.1;c.x=fx+sin(a)*r;c.z=fz+cos(a)*r;c.y=ground(fx,fz)+1.25+sin(t*.13)*.12;const o=por?0:.95,q=a-PI/2;c.tx=fx+sin(q)*o;c.tz=fz+cos(q)*o;c.ty=ground(fx,fz)+(por?.86:1.30);c.fov=por?1.0:.78;c.roll=0;CAMP.x=c.x;CAMP.z=c.z;CAMP.yaw=a+PI;return}
   IN.camT+=dt;G.cy=wrap(G.cy+IN.cdx);G.cpit=clamp(G.cpit+IN.cdy,-.16,.85);if(IN.cdx||IN.cdy)IN.camT=0;IN.cdx=IN.cdy=0;
-  if(G.state==='jeu'&&IN.camT>.9&&!P.dead){const S=stick();let w=0;if(S.m>.2&&S.ly>-.5)w=-S.lx*1.25*S.m;G.cy=wrap(G.cy+w*dt);const t=P.near||findTarget(7,G.cy,2.4);if(t){const a=wrap(ANG(P,t)-G.cy);if(abs(a)>.35)G.cy=wrap(G.cy+clamp(a,-1,1)*1.35*dt)}G.cpit=damp(G.cpit,CPIT,.7,dt)}
+  if(G.state==='jeu'&&IN.camT>.9&&!P.dead){const S=stick();let w=0;if(S.m>.2&&S.ly>-.5)w=-S.lx*1.25*S.m;G.cy=wrap(G.cy+w*dt);const m=G.menace&&!G.menace.vol?G.menace:null,t=m||P.near||findTarget(7,G.cy,2.4);if(t){const a=wrap(ANG(P,t)-G.cy);if(abs(a)>.35)G.cy=wrap(G.cy+clamp(a,-1,1)*(m?2.1:1.35)*dt)}G.cpit=damp(G.cpit,CPIT,.7,dt)}
   if(G.state==='gagne'||G.state==='perdu'){G.cy=wrap(G.cy+dt*.22);G.cpit=damp(G.cpit,G.state==='perdu'?.55:.14,1,dt);dist=por?5:4.4;side=por?0:-1.25;if(P.dead)h=.7}
   if(G.state==='intro'){const u=smooth(0,3.0,G.introT);dist=lerp(por?6.5:6,dist,u);G.cpit=lerp(.05,CPIT,u);side*=u;h=lerp(1.1,h,u)}
   {let n=0;for(const v of G.L)if(v.team&&!v.dead&&D2(P,v)<4.6)n++;G.nr=damp(G.nr||0,min(n,5),1.6,dt);dist+=G.nr*.17;h+=G.nr*.012} // recule un peu quand la mêlée se resserre

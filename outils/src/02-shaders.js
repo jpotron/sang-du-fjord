@@ -320,8 +320,9 @@ void main(){int t=int(vK.x+.5);vec4 c=vec4(0);
  if(t==0){float x=vU.x*.5+.5;vec3 k=x<vK.y?vec3(.86,.16,.10):x<vK.z?vec3(.95,.8,.55):vec3(.05,.03,.02);float e=step(abs(vU.x),.985)*step(abs(vU.y),.72);c=vec4(mix(vec3(0),k,e),.88);}
  else if(t==1){float r=length(vU),a=atan(vU.y,vU.x);float s=smoothstep(.05,.0,abs(r-.88))*step(.25,fract(a*.6366+vK.y*.2));c=vec4(mix(vec3(1.,.93,.78),vec3(1.,.25,.12),vK.z),s*vK.w);}
  else if(t==4){float y=vU.y*1.15+.1,d=abs(vU.x)*.9+(-y)*.55-.40;float g=smoothstep(.08,-.02,d)*step(-.75,y)*step(y,.75);d=abs(vU.x)*.80+y*-.0;float h=.62-(vU.y*.5+.5)*.0;float tr=smoothstep(.10,.0,abs(vU.x)-(vU.y*.5+.5)*.80)*step(vU.y,.85);float in1=smoothstep(.10,.0,abs(vU.x)-(vU.y*.5+.5)*.80+.24)*step(vU.y,.66);c=vec4(mix(vec3(.05,.0,.0),vec3(.95,.13,.07),in1),tr*vK.y);}
- else if(t==2){float d=abs(vU.x)*.95+vU.y*.62-.42;float tr=smoothstep(.05,-.05,d)*step(-.95,vU.y);float in1=smoothstep(.05,-.05,d+.26)*step(-.72,vU.y);float ex=step(abs(vU.x),.09)*(step(-.22,vU.y)*step(vU.y,.42)+step(-.56,vU.y)*step(vU.y,-.36));
-  c=vec4(mix(vec3(.12,.01,.0),vec3(1.,.22,.10),tr-in1*.75+ex),tr*vK.y);}
+ else if(t==2){vec2 q=vU/.60;float d=abs(q.x)*.95+q.y*.62-.42;float tr=smoothstep(.07,-.07,d)*step(-.95,q.y);float in1=smoothstep(.07,-.07,d+.26)*step(-.72,q.y);float ex=step(abs(q.x),.10)*(step(-.22,q.y)*step(q.y,.42)+step(-.56,q.y)*step(q.y,-.36));
+  vec3 k=vK.w>.5?vec3(.86,.96,1.):vec3(1.,.24,.10);float R=mix(.95,.64,vK.z),g=smoothstep(.09,.0,abs(length(vU)-R))*(.55+.45*vK.w); // l'anneau se referme sur l'instant de l'impact
+  c=vec4(mix(vec3(.10,.02,.0),k,max(clamp(tr-in1*.75+ex,0.,1.),g)),max(tr,g)*vK.y);}
  else{float r=length(vU);float s=smoothstep(.16,.0,abs(r-.7))+smoothstep(.35,.1,r);c=vec4(vec3(1.,.82,.5),s*vK.y);}
  if(c.a<.01)discard;o=vec4(c.rgb*c.a,c.a);}`;
 // --- taches de sang peintes dans la carte du sol ---
