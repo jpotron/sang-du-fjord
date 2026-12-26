@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
+<html lang="fr" data-version="sangdufjord-v5" data-date="26 décembre 2026"><head><meta charset="utf-8">
 <title>Sang du Fjord</title>
 <meta name="claude:search" content="Jeu d'action 3D réaliste sur téléphone : on incarne un viking avec hache et bouclier au milieu d'une bataille rangée, avec des alliés et des vagues d'ennemis jusqu'au jarl. Lancer de hache et de lance, roulade et plongeon, ralenti, parade, saisie, coups spéciaux. Vue à la troisième personne, quatre batailles : crépuscule, neige, nuit, orage. Furie et mises à mort. Hack and slash, beat them all, combat médiéval.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#14100e">
@@ -73,7 +73,7 @@ svg{display:block;width:54%;fill:currentColor;pointer-events:none}
 <div class="seg bas" id="batailles" role="group" aria-label="Bataille"><button data-v="0">Crépuscule</button><button data-v="1">Plaine blanche</button><button data-v="2">Nuit des brasiers</button><button data-v="3">Orage de Thor</button></div>
 <div class="seg bas" id="dif" role="group" aria-label="Difficulté"><button data-v="facile">Facile</button><button data-v="normal">Normal</button><button data-v="brutal">Brutal</button></div>
 <div class="volet" id="vCmd"><dl><dt>Frapper</dt><dd>touche pour enchaîner, maintiens pour un coup puissant ; bouclier levé, c’est un coup de bouclier</dd><dt>Bouclier</dt><dd>un ennemi frappe à la fois, le triangle rouge le désigne ; touche Bouclier quand il devient blanc : tu pares et il perd son tour</dd><dt>Roulade</dt><dd>esquive ; en courant, plongeon qui renverse</dd><dt>Lancer</dt><dd>envoie l’arme en main, puis reprends-la au sol ou dans un corps</dd><dt>Saisir</dt><dd>l’ennemi te sert de bouclier : Frapper l’achève, Lancer le projette sur les autres</dd><dt>Spécial</dt><dd>Tourbillon, Colère de Thor ou Bélier, quand la fureur est pleine</dd><dt>Ralenti</dt><dd>chaque coup bondit vers un nouvel ennemi</dd><dt>Furie</dt><dd>l’anneau rouge monte à chaque coup ; plein, tu frappes plus vite, plus fort, et tu brises les gardes</dd><dt>Mise à mort</dt><dd>frappe un ennemi étourdi ou presque mort</dd><dt>Clavier</dt><dd>ZQSD, souris, Maj bouclier, Espace roulade, E saisir, G lancer, C prendre, T arme, X ralenti, 1 2 3</dd></dl></div>
-<div class="volet" id="vReg"><label for="sens">Vitesse de vue<input id="sens" type="range" min=".4" max="2.2" step=".05"></label><label for="vol">Volume<input id="vol" type="range" min="0" max="1" step=".05"></label><label for="sang">Quantité de sang<input id="sang" type="range" min="0" max="1.6" step=".1"></label><p style="margin:6px 0 6px">Graphismes</p><div class="seg" id="qual"><button data-v="auto">Auto</button><button data-v="bas">Fluides</button><button data-v="moyen">Moyens</button><button data-v="haut">Beaux</button></div></div>
+<div class="volet" id="vReg"><label for="sens">Vitesse de vue<input id="sens" type="range" min=".4" max="2.2" step=".05"></label><label for="vol">Volume<input id="vol" type="range" min="0" max="1" step=".05"></label><label for="sang">Quantité de sang<input id="sang" type="range" min="0" max="1.6" step=".1"></label><p style="margin:6px 0 6px">Graphismes</p><div class="seg" id="qual"><button data-v="auto">Auto</button><button data-v="leger">Légers</button><button data-v="moyen">Moyens</button><button data-v="beau">Beaux</button><button data-v="ultra">Ultra</button></div></div>
 <button class="gros" id="jouer">Au combat</button>
 <div class="liens"><button data-ouvre="cmd">Commandes</button><button data-ouvre="reg">Réglages</button><button id="plein">Plein écran</button></div></div></section>
 
@@ -85,7 +85,10 @@ svg{display:block;width:54%;fill:currentColor;pointer-events:none}
 <section class="ecran" id="fin"><div class="col"><h2 id="fT"></h2><p id="fP"></p><dl id="bilan"></dl><button class="gros" id="suite" hidden>Bataille suivante</button><button class="gros" id="encore">Recommencer</button><div class="liens"><button id="rejouer">Rejouer celle-ci</button><button class="versmenu">Menu</button></div></div></section>
 <section class="ecran" id="charge"><h1>Sang du Fjord</h1><p id="chargeT">On affûte les haches…</p><div><i id="jauge"></i></div></section>
 <div id="erreur" hidden><h2>Oups</h2><p></p></div>
-<script>{
+<script type="module">
+import{GPU}from'./moteur/gpu.js';import{Ecran}from'./moteur/ecran.js';import{Ombres}from'./moteur/ombres.js';import{OMBRES,MIROIR,CREUX,FUSION_F,PLEIN_V,src}from'./moteur/nuanceurs.js';
+import{niveau as niveauPuce}from'./moteur/puce.js';import{Cadence}from'./moteur/cadence.js';import{majour}from'./moteur/majour.js';
+{
 __SRC__
 globalThis.__G=n=>eval(n);}
 </script></body></html>
