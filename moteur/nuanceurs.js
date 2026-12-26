@@ -74,10 +74,10 @@ float ombreL(vec3 P,vec3 N,vec2 ec,float loin){
     vec2 h=texelFetch(uOmH,ivec2(s.xy*vec2(textureSize(uOmH,0))),0).rg;if(s.z<h.r)r=1.;else if(s.z>h.g+.0015)r=0.;else{
 #ifdef DOUCE
     // l'ombre s'adoucit en s'éloignant de ce qui la porte
-    float a=grain(ec)*6.2831853;mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));float zb=0.,nb=0.;ivec2 T=textureSize(uOmB,0);
-    for(int i=0;i<6;i++){vec2 u=s.xy+DISQ[i]*(.09/uOmK.y);float z=texelFetch(uOmB,clamp(ivec2(u*vec2(T)),ivec2(0),T-1),0).r;if(z<s.z-.0006){zb+=z;nb++;}}
-    {
-    float pen=nb>0.?clamp((s.z-zb/nb)*uOmK.z*uOmK.w,.010,.085):.012;vec2 e=vec2(max(pen/uOmK.y,uOmK.x*1.1));r=0.;
+    float a=grain(ec)*6.2831853;mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));float zb=0.,nb=0.,se=.0006+min(.09*sqrt(max(1.-nl*nl,0.))/max(nl,.1),.6)/uOmK.z;ivec2 T=textureSize(uOmB,0); // se : une surface en pente ne se prend pas pour un obstacle
+    for(int i=0;i<6;i++){vec2 u=s.xy+DISQ[i]*(.09/uOmK.y);float z=texelFetch(uOmB,clamp(ivec2(u*vec2(T)),ivec2(0),T-1),0).r;if(z<s.z-se){zb+=z;nb++;}}
+    if(nb<.5)r=texture(uOmS,vec3(s.xy,s.z-BIAIS_FIXE*.4)); // rien au-dessus : une seule lecture suffit (ombres de contact)
+    else{float pen=clamp((s.z-zb/nb)*uOmK.z*uOmK.w,.010,.085);vec2 e=vec2(max(pen/uOmK.y,uOmK.x*1.1));r=0.;
     for(int i=0;i<8;i++)r+=texture(uOmS,vec3(s.xy+R*DISQ[i]*e,s.z-BIAIS_FIXE*.4-.0004*pen));r*=.125;}
 #elif defined(UNE)
     r=texture(uOmS,vec3(s.xy,s.z-BIAIS_FIXE));
