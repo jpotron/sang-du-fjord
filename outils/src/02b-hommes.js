@@ -48,7 +48,7 @@ void main(){
 #ifdef ARME
   alb*=mix(vec3(1.),vTi*4.4,d.w);ao*=mix(1.,cav,.6);
 #else
-  if(vU.x<.5&&vU.y<.5){peau=true;vec3 h=hairT(vI.z)*(tm>.5&&tm<1.5?.75:1.);alb=mix(alb,h*(.22+.35*nf.r),d.w);if(tm<.5)alb=mix(alb,vec3(.105,.014,.011)*(.45+nf.g),(1.-cav)*.85);
+  if(vU.x<.5&&vU.y<.5){peau=true;vec3 h=hairT(vI.z)*(tm>.5&&tm<1.5?.75:1.);alb=mix(alb,h*(.22+.35*nf.r),d.w);if(tm<.5)alb=mix(alb,vec3(.150,.040,.030)*(.55+nf.g),(1.-cav)*.70);
    if(tm>.5&&tm<1.5){float bd=smoothstep(.030,.018,abs(vR.y-1.703+(nz.r-.5)*.016+abs(vR.x)*.10))*step(.0,vR.z);alb=mix(alb,vec3(.014,.010,.010),bd*(.70+.25*nf.g));float ch=smoothstep(.0075,.0035,abs(abs(vR.x)-.040+(nf.r-.5)*.012))*step(vR.y,1.70)*step(1.615,vR.y)*step(.02,vR.z);alb=mix(alb,vec3(.095,.011,.009),ch*.78);}
   }else ao*=mix(1.,cav,.7);
 #endif
@@ -89,7 +89,7 @@ void main(){
 #endif
  vec4 d=texture(uPd,vU);bool fo=(vM&63)==34;float tm=floor(vI.y*.1+.01);vec3 V=normalize(vW-uCam.xyz),No=normalize(vN),T=normalize(vT.xyz),B=normalize(cross(vN,T)*vT.w);vec2 t=d.xy*2.-1.;
  vec3 N=normalize(No+T*t.x*(fo?.8:.65));vec4 nf=texture(uNoise,vR.zy*2.3+vR.xx*1.7+vI.z*3.);
- vec3 bas=fo?vec3(.265,.200,.145):hairT(vI.z);if(tm>.5&&tm<1.5)bas*=fo?.42:.72;vec3 alb=bas*vC.rgb*c.rgb*(fo?1.75:1.55)*(.80+.4*nf.g);if(fo)alb=mix(alb,alb*vec3(1.55,1.50,1.42),smoothstep(.55,1.,vC.a));
+ vec3 bas=fo?vec3(.182,.148,.119):hairT(vI.z);if(tm>.5&&tm<1.5)bas*=fo?.42:.72;vec3 alb=bas*vC.rgb*c.rgb*(fo?1.75:1.55)*(.80+.4*nf.g);if(fo)alb=mix(alb,alb*vec3(1.36,1.33,1.28),smoothstep(.55,1.,vC.a));
  float we=uStorm.y;alb*=1.-.45*we;float mud=smoothstep(.45,.05,vR.y);alb=mix(alb,vec3(.05,.036,.025),mud*.6);alb=mix(alb,vec3(.045,.004,.003),smoothstep(.45,.72,vI.x*1.2-nf.g*.5)*.85);
  float ao=vC.a,sh=shadow(vW,No),nl=dot(N,uSun.xyz),w=max((nl+.35)/1.35,0.);vec3 S=uSunC.rgb*sh,col=alb*(S*w*mix(.40,1.,ao)+ambi(N)*ao)+alb*fireL(vW,N)*ao;
 #ifndef LOWQ

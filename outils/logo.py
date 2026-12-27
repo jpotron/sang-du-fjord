@@ -3,7 +3,7 @@ import sys, os, cv2, numpy as np
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def eclat(a): # un peu plus de contraste et de netteté : l'icône se regarde en petit
     f = a.astype('f4') / 255; g = f.mean(2, keepdims=True); f = g + (f - g) * 1.08; f = np.clip((f - .025) * 1.12, 0, 1) ** .92; f = f * f * (3 - 2 * f) * .35 + f * .65
-    h, w = f.shape[:2]; y, x = np.mgrid[0:h, 0:w]; v = 1 - .30 * np.clip(np.hypot(x / w - .5, y / h - .45) * 1.5 - .35, 0, 1)[..., None] ** 1.4; return np.clip(f * v * 255, 0, 255).astype(np.uint8)
+    h, w = f.shape[:2]; y, x = np.mgrid[0:h, 0:w]; v = 1 - .42 * np.clip(np.hypot(x / w - .5, y / h - .45) * 1.5 - .35, 0, 1)[..., None] ** 1.4; return np.clip(f * v * 255, 0, 255).astype(np.uint8)
 def taille(a, n):
     b = cv2.resize(a, (n, n), interpolation=cv2.INTER_AREA); f = cv2.GaussianBlur(b, (0, 0), .8); return cv2.addWeighted(b, 1.45, f, -.45, 0)
 if __name__ == '__main__':
