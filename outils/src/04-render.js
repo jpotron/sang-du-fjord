@@ -2,31 +2,31 @@
 // 8. RENDU
 // ============================================================
 const PRESETS=[
- {id:'crepuscule',nom:'Crépuscule sur le fjord',sun:[-.80,.30,.34],sunC:[3.3,1.98,1.05],exp:.72,sky:[.27,.33,.45],fog:.0056,gnd:[.115,.09,.07],snow:0,fogC:[.36,.285,.26],scat:.9,wind:[.9,.35,.9],wet:1,ciel:0,zen:[.62,.60,.66],cloud:.40,glow:[1,.38,.09],gi:.12,wea:'cendre',amb:{air:[.0007,75,.05,.72],oeil:[.74,2.6,6.2,.2],ton:[1,2.55,1.22,.42],teinteO:[.90,.95,1.05],teinteC:[1.02,1,.97],halo:.06,net:.22,soleil:.55},weaN:300,fire:1.5,mist:1,son:'feu'},
+ {id:'crepuscule',nom:'Crépuscule sur le fjord',sun:[-.80,.30,.34],sunC:[3.05,2.10,1.32],exp:.80,sky:[.27,.33,.45],fog:.0056,gnd:[.115,.09,.07],snow:0,fogC:[.36,.285,.26],scat:.9,wind:[.9,.35,.9],wet:1,ciel:0,zen:[.62,.60,.66],cloud:.40,glow:[1,.38,.09],gi:.12,wea:'cendre',amb:{air:[.0007,75,.05,.72],oeil:[.74,2.6,6.2,.2],ton:[1,2.55,1.06,.46],teinteO:[.90,.96,1.05],teinteC:[1.01,1,.98],halo:.06,net:.22,soleil:.55},weaN:300,fire:1.5,mist:1,son:'feu'},
  {id:'neige',nom:'La plaine blanche',sun:[.45,.42,-.55],sunC:[1.55,1.44,1.34],exp:.62,sky:[.38,.44,.54],fog:.0115,gnd:[.20,.21,.24],snow:.90,fogC:[.40,.45,.52],scat:.5,wind:[.8,-.5,1.35],wet:.35,ciel:1,zen:[.17,.22,.31],cloud:.75,glow:[1,.4,.1],gi:.05,wea:'neige',amb:{air:[.0010,70,.05,.6],oeil:[1,2.4,7,.24],ton:[1,2.5,1.15,.5],teinteO:[.92,.97,1.05],teinteC:[1,1,1],halo:.05,net:.22,soleil:.12},weaN:1100,fire:1.1,mist:.9,son:'vent'},
  {id:'nuit',nom:'La nuit des brasiers',sun:[-.42,.55,-.62],sunC:[.60,.80,1.22],exp:.98,sky:[.066,.088,.150],fog:.0080,gnd:[.045,.034,.030],snow:0,fogC:[.040,.042,.066],scat:.6,wind:[-.7,.4,1.0],wet:1,ciel:1,zen:[.006,.011,.030],cloud:1,glow:[1.3,.42,.09],gi:.19,wea:'braise',amb:{air:[.0030,60,.06,.55],oeil:[.32,1.6,4.2,.12],ton:[1,2.5,1.04,.42],teinteO:[.86,.94,1.10],teinteC:[1.02,1,.98],halo:.08,net:.2,soleil:0},weaN:620,fire:3.0,mist:1,son:'feu'},
  {id:'orage',nom:'L’orage de Thor',sun:[-.55,.50,.30],sunC:[1.10,1.20,1.38],exp:1.0,sky:[.150,.180,.235],fog:.0115,gnd:[.060,.062,.066],snow:0,fogC:[.135,.155,.185],scat:.35,wind:[.9,-.4,1.7],wet:1.35,ciel:1,zen:[.040,.052,.075],cloud:1,glow:[1.2,.42,.09],gi:.10,wea:'pluie',amb:{air:[.0008,60,.05,.4],oeil:[.8,2.6,8,.18],ton:[1,2.5,1.1,.6],teinteO:[.90,.97,1.06],teinteC:[1,1,1],halo:.05,net:.22,soleil:0},weaN:1300,fire:1.7,mist:.8,rain:1,son:'pluie'}];
 // quatre niveaux, choisis d'après la puce graphique ou dans les réglages. h : finesse (plus petit côté, en points) ; msaa : bords lissés ; ombre, petite, corps : cartes d'ombre du décor et des guerriers ;
 // direct : pas de copie de l'image (aucun reflet) ; douce : ombres qui s'adoucissent ; rayons : lumière dans l'air ; low : matières allégées ; caps : guerriers en jeu (ennemis, frères, corps au sol)
 const NIVEAUX={
- leger:{pins:24,mat:512,aniso:2,ciel:2048,h:560,msaa:0,direct:1,ombre:2048,petite:1024,corps:1,rayons:0,net:1,shells:0,grass:1600,lod:[4,12],l0:2,crowd:24,low:1,lodMul:.6,caps:[11,5,6]},
- moyen:{pins:32,mat:1024,aniso:4,ciel:4096,h:760,msaa:2,ombre:2048,petite:1536,corps:1,rayons:8,net:1,shells:5,grass:4200,lod:[6,14.5],l0:4,crowd:46,low:0,lodMul:.8,caps:[15,7,11]},
- beau:{pins:42,mat:1024,aniso:8,ciel:4096,creuse:1,miroir:1,h:1000,msaa:4,ombre:2048,douce:1,petite:1536,corps:2,rayons:12,net:1,shells:7,grass:6500,lod:[8.5,24],l0:8,crowd:84,low:0,lodMul:1,caps:[17,8,14]},
- ultra:{pins:60,mat:1024,aniso:12,ciel:4096,creuse:1,miroir:1,h:1440,msaa:4,ombre:4096,douce:1,petite:2048,corps:2,rayons:18,net:1,shells:9,grass:9000,lod:[10,28],l0:10,crowd:84,low:0,lodMul:1,caps:[17,8,14]}};
+ leger:{hom:256,planche:1024,pins:24,mat:512,aniso:2,ciel:2048,h:560,msaa:0,direct:1,ombre:2048,petite:1024,corps:1,rayons:0,net:1,grass:1600,lod:[3.4,11],l0:1,crowd:24,low:1,lodMul:.6,caps:[11,5,6]},
+ moyen:{hom:512,planche:1024,pins:32,mat:1024,aniso:4,ciel:4096,h:760,msaa:2,ombre:2048,petite:1536,corps:1,rayons:8,net:1,grass:4200,lod:[4.8,14],l0:3,crowd:46,low:0,lodMul:.8,caps:[15,7,11]},
+ beau:{pins:42,mat:1024,aniso:8,ciel:4096,creuse:1,miroir:1,h:1000,msaa:4,ombre:2048,douce:1,petite:1536,corps:2,rayons:12,net:1,grass:6500,lod:[6.4,20],l0:5,crowd:84,low:0,lodMul:1,caps:[17,8,14]},
+ ultra:{pins:60,mat:1024,aniso:12,ciel:4096,creuse:1,miroir:1,h:1440,msaa:4,ombre:4096,douce:1,petite:2048,corps:2,rayons:18,net:1,grass:9000,lod:[8.5,26],l0:8,crowd:84,low:0,lodMul:1,caps:[17,8,14]}};
 const NOMS=['leger','moyen','beau','ultra'],RAYON=50,FOND=130; // carte d'ombre du décor : mètres autour du joueur, et devant-derrière
 class Inst{constructor(st,cap){this.st=st;this.d=new Float32Array(st*cap);this.n=0;this.cap=cap}
   push(){if(this.n>=this.cap)return-1;return this.st*this.n++}}
 const R={P:{},tier:'moyen',Q:NIVEAUX.moyen,scale:1,preset:PRESETS[0],time:0,saut:true,amb:{air:[0,60,.02,.7],oeil:[1,.5,2,.2],ton:[1,2.5,1.2,.4],teinteO:[1,1,1],teinteC:[1,1,1],halo:.05,net:.2}};
 R.chars=ARCH.map(()=>[new Inst(12,24),new Inst(12,40),new Inst(12,130)]);
-R.shad=ARCH.map(()=>new Inst(12,48));
-R.rigid={};for(const k of['axe','spear','dane','sword','shield','shieldL','arrow'])R.rigid[k]=new Inst(20,k==='arrow'?110:80);
+R.shad=ARCH.map(()=>new Inst(12,24));R.shadL=ARCH.map(()=>new Inst(12,48)); // ombres : modèle moyen de près, silhouette au loin
+R.rigid={};for(const k of['axe','spear','dane','sword','shield','axeL','spearL','daneL','swordL','shieldL','arrow'])R.rigid[k]=new Inst(20,k==='arrow'?110:80); // L : modèle léger, au loin
 R.parts=new Inst(8,1100);R.marks=new Inst(8,48);R.splats=new Inst(4,90);
 R.trail={d:new Float32Array(8*600),n:0};
 const NROW=62,BONES=new Float32Array(NB*3*4*NROW);
 
 function buildPrograms(){const P=R.P,Q=R.Q,d=Q.low?'#define LOWQ\n':'';GLX.defs='#define CORPS_OMBRE\n#define NB_CORPS '+Q.corps+'\n#define BIAIS_CORPS .0011\n#define BIAIS_FIXE .00025\n'+(Q.douce?'#define DOUCE\n':'')+(Q.low?'#define UNE\n#define CORPS_UNE\n':'')+(Q.creuse?'#define CREUSE\n':'')+(Q.miroir&&!Q.direct?'#define MIROIR\n':'')+(Q.msaa?'#define LISSE\n':'');
-  P.skin=program(VS_SKIN,FS_SURF,d+'#define TWOSIDE\n');P.rigid=program(VS_RIGID,FS_SURF,d+'#define TWOSIDE\n');P.terr=program(VS_TERR,FS_TERR,d);P.grass=program(VS_GRASS,FS_GRASS,d);
-  if(Q.shells)P.shell=program(VS_SKIN,FS_SHELL,d+'#define SHELL\n');P.skinSh=program(VS_SKIN_SH,FS_NONE);P.rigidSh=program(VS_RIGID_SH,FS_NONE);
+  P.hom=program(VS_HOM,FS_HOM,d);P.poil=program(VS_HOM,FS_POIL,d);P.arme=program(VS_ARME,FS_HOM,d+'#define ARME\n');P.homSh=program(VS_HOM_SH,FS_NONE);P.poilSh=program(VS_HOM_SH,FS_POIL_SH);P.armeSh=program(VS_ARME_SH,FS_NONE);P.rigid=program(VS_RIGID,FS_SURF,d+'#define TWOSIDE\n');P.terr=program(VS_TERR,FS_TERR,d);P.grass=program(VS_GRASS,FS_GRASS,d);
+  P.rigidSh=program(VS_RIGID_SH,FS_NONE);
   P.pin=program(VS_PIN,FS_PIN,d+(Q.crowd>46&&Q.h>1000?'':'#undef DOUCE\n#undef UNE\n#undef CORPS_UNE\n#define UNE\n#define CORPS_UNE\n'));P.impF=program(VS_IMPF,FS_IMPF);P.imp=program(VS_IMP,FS_IMP,d);P.pinSh=program(VS_PIN_SH,FS_PIN_SH);P.skyB=program(VS_FULL,FS_SKY,'#define BRUT\n');P.mountB=program(VS_MOUNT,FS_MOUNT,'#define BRUT\n#define LOWQ\n');P.sky=program(VS_FULL,FS_SKY,d);P.mount=program(VS_MOUNT,FS_MOUNT,d);P.water=program(VS_WATER,FS_WATER,d);
   P.part=program(VS_PART,FS_PART,d);P.fire=program(VS_FIRE,FS_FIRE,d);P.wea=program(VS_WEA,FS_WEA);P.trail=program(VS_TRAIL,FS_TRAIL);P.mark=program(VS_MARK,FS_MARK);P.splat=program(VS_SPLAT,FS_SPLAT);
   R.e=new Ecran(GP,Q,R.amb,['VITESSE','MAL','BORD','SOLEIL','SOLEIL_VU','TACHES']);R.om=new Ombres(GP,Q,{petite:Q.petite,corps:Q.corps})}
@@ -93,7 +93,7 @@ function render(S){
   gl.activeTexture(gl.TEXTURE0+UNITS.uBones);gl.bindTexture(gl.TEXTURE_2D,R.boneTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NB*3,NROW,gl.RGBA,gl.FLOAT,BONES);
   // --- toutes les instances dans un seul tampon ---
   const IB=R.IB;let o=0;const put=I=>{if(o+I.n*I.st>IB.length)I.n=0;I.off=o*4;IB.set(I.d.subarray(0,I.n*I.st),o);o+=I.n*I.st};
-  for(const a of R.chars)for(const b of a)put(b);for(const b of R.shad)put(b);for(const k in R.rigid)put(R.rigid[k]);put(R.parts);put(R.marks);put(R.splats);
+  for(const a of R.chars)for(const b of a)put(b);for(const b of R.shad)put(b);for(const b of R.shadL)put(b);for(const k in R.rigid)put(R.rigid[k]);put(R.parts);put(R.marks);put(R.splats);
   const fo=o*4;IB.set(R.fire,o);o+=R.fire.length;
   gl.bindBuffer(gl.ARRAY_BUFFER,R.instB);gl.bufferData(gl.ARRAY_BUFFER,IB.subarray(0,o),gl.STREAM_DRAW);
   gl.enable(gl.CULL_FACE);
@@ -101,10 +101,10 @@ function render(S){
   if(R.splats.n){gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.disable(gl.CULL_FACE);gl.bindFramebuffer(gl.FRAMEBUFFER,R.bloodF);gl.viewport(0,0,1024,1024);bindT(UNITS.uBlood,null);useP(P.splat);gl.bindVertexArray(R.pvao);instAttribs(16,1,R.splats.off);gl.vertexAttribPointer(5,4,gl.FLOAT,false,16,R.splats.off);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,R.splats.n);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);R.splats.n=0}
   bindT(UNITS.uBlood,R.bloodTex);
   // --- ombres : une carte pour le décor, refaite quand on s'est éloigné ; une ou deux pour les guerriers, à chaque image ---
-  const rig=sh=>{for(const k in R.rigid){const b=R.rigid[k];if(!b.n||sh&&k==='shieldL')continue;const m=R.wm[k];gl.bindVertexArray(m.vao);instAttribs(20,5,b.off);drawMesh(m,b.n)}};
+  const ARM=['axe','spear','dane','sword','shield'],armes=o=>{for(const k of ARM)for(const l of['','L']){const b=R.rigid[k+l];if(!b.n)continue;const m=R.armes[k][o||l?1:0];gl.bindVertexArray(m.vao);instAttribs(20,5,b.off);drawMesh(m,b.n)}},fleches=()=>{const b=R.rigid.arrow;if(b.n){gl.bindVertexArray(R.wm.arrow.vao);instAttribs(20,5,b.off);drawMesh(R.wm.arrow,b.n)}};
   const stat=m=>{gl.bindVertexArray(m.vao);for(let i=5;i<10;i++)gl.disableVertexAttribArray(i);gl.vertexAttrib4f(5,1,0,0,0);gl.vertexAttrib4f(6,0,1,0,0);gl.vertexAttrib4f(7,0,0,1,0);gl.vertexAttrib4f(8,1,1,1,0);gl.vertexAttrib4f(9,0,.4,0,0);drawMesh(m,1)};
   om.suit(sun,[S.focus[0],0,S.focus[2]],RAYON,FOND,VP=>{const U=useP(P.rigidSh);gl.uniformMatrix4fv(U.uOVP,false,VP);stat(R.near);stat(R.far);const V=useP(P.pinSh);gl.uniformMatrix4fv(V.uOVP,false,VP);bindT(UNITS.uBraN,R.bra[1]);for(const g of R.pins){gl.bindVertexArray(g.vao);gl.drawElementsInstanced(gl.TRIANGLES,g.n,gl.UNSIGNED_SHORT,0,g.nb)}},{pas:9,refait:R.ombreDe!==pr});R.ombreDe=pr;
-  {const g=(x,z)=>ground(x,z)+.8,vol=VP=>{gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.4,2.5);let U=useP(P.skinSh);gl.uniformMatrix4fv(U.uOVP,false,VP);ARCH.forEach((a,i)=>{const b=R.shad[i];if(!b.n)return;const m=R.war[i][1];gl.bindVertexArray(m.vao);instAttribs(12,3,b.off);drawMesh(m,b.n)});U=useP(P.rigidSh);gl.uniformMatrix4fv(U.uOVP,false,VP);rig(1);gl.disable(gl.POLYGON_OFFSET_FILL)};
+  {const g=(x,z)=>ground(x,z)+.8,vol=VP=>{gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.4,2.5);gl.disable(gl.CULL_FACE);for(const[p,k]of[[P.homSh,0],[P.poilSh,1]]){const U=useP(p);gl.uniformMatrix4fv(U.uOVP,false,VP);ARCH.forEach((a,i)=>{for(const[b,m]of[[R.shad[i],R.war[i][1]],[R.shadL[i],R.war[i][2]]]){if(!b.n)continue;gl.bindVertexArray(m.vao);instAttribs(12,3,b.off);k?drawMesh(m,b.n,m.f0,m.fn):drawMesh(m,b.n,0,m.f0)}})}{const U=useP(P.armeSh);gl.uniformMatrix4fv(U.uOVP,false,VP);armes(1);const V=useP(P.rigidSh);gl.uniformMatrix4fv(V.uOVP,false,VP);fleches()}gl.enable(gl.CULL_FACE);gl.disable(gl.POLYGON_OFFSET_FILL)};
    const L=(Q.corps>1?[[5.5,2.2],[17,8]]:[[Q.low?12:15,Q.low?5.5:7]]).map(([r,d],i)=>{const x=S.focus[0]+fx*fl*d,z=S.focus[2]+fz*fl*d;return[caisse(mO[i],sun,x,g(x,z),z,r,Q.petite),vol]});om.mobiles(L)}
   gl.enable(gl.CULL_FACE);
   // --- scène ---
@@ -112,9 +112,9 @@ function render(S){
   for(const[n,t,s]of[['uOmS',om.omS.t,om.eCmp],['uOmH',om.omH.t,null],['uOmB',om.omS.t,om.eLit],['uOmD',om.omD.t,om.eCmp]]){bindT(UNITS[n],t);gl.bindSampler(UNITS[n],s)}
   bindT(UNITS.uCiel,R.ciels[pr.ciel]);const reflet=!Q.direct;if(reflet){bindT(UNITS.uAvant,E.sc.t);bindT(UNITS.uProfA,E.sc.z)}
   const proj=[-mP[14],mP[10],0,0],met=p=>{const U=useP(p);if(U.uOmM){gl.uniformMatrix4fv(U.uOmM,false,om.VO);gl.uniform4fv(U.uOmK,om.K)}if(U.uOmN){gl.uniformMatrix4fv(U.uOmN,false,om.VOd);gl.uniform1f(U.uOmDOn,om.on)}if(U.uProj)gl.uniform4fv(U.uProj,proj);return U};
-  let U=met(P.skin);gl.uniform4fv(U.uMat,MATT);
-  ARCH.forEach((a,i)=>{for(let l=0;l<3;l++){const b=R.chars[i][l];if(!b.n)continue;const m=R.war[i][l];gl.bindVertexArray(m.vao);instAttribs(12,3,b.off);drawMesh(m,b.n)}});
-  U=met(P.rigid);gl.uniform4fv(U.uMat,MATT);rig();stat(R.near);stat(R.far);
+  let U=met(P.hom);gl.uniform1fv(U.uGain,HOM_GAIN);const corps=k=>ARCH.forEach((a,i)=>{for(let l=0;l<3;l++){const b=R.chars[i][l];if(!b.n)continue;const m=R.war[i][l];gl.bindVertexArray(m.vao);instAttribs(12,3,b.off);if(k)drawMesh(m,b.n,m.f0,m.fn);else{gl.enable(gl.CULL_FACE);drawMesh(m,b.n,0,m.d0);gl.disable(gl.CULL_FACE);drawMesh(m,b.n,m.d0,m.f0-m.d0)}}});corps(0);
+  U=met(P.arme);gl.uniform1fv(U.uGain,HOM_GAIN);gl.enable(gl.CULL_FACE);armes();gl.disable(gl.CULL_FACE);met(P.poil);if(Q.msaa)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);corps(1);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.enable(gl.CULL_FACE);
+  U=met(P.rigid);gl.uniform4fv(U.uMat,MATT);fleches();stat(R.near);stat(R.far);
   met(P.terr);gl.bindVertexArray(R.terr.vao);gl.drawElements(gl.TRIANGLES,R.terr.n,R.terr.it,0);GLX.calls++;GLX.tris+=R.terr.n/3;
   gl.disable(gl.CULL_FACE);
   {U=met(P.grass);gl.uniform4f(U.uArea,c.x+(c.tx-c.x)*fl*13,c.z+(c.tz-c.z)*fl*13,Q.low?26:36,0);gl.bindVertexArray(R.grass.vao);const n=min(Q.grass,R.grass.count);gl.drawElementsInstanced(gl.TRIANGLES,R.grass.n,R.grass.it,0,n);GLX.calls++;GLX.tris+=n*15}
@@ -123,9 +123,6 @@ function render(S){
   met(P.mount);gl.disable(gl.CULL_FACE);gl.bindVertexArray(R.mount.vao);gl.drawElements(gl.TRIANGLES,R.mount.n,R.mount.it,0);
   met(P.water);gl.bindVertexArray(R.water.vao);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   gl.depthMask(false);met(P.sky);gl.bindVertexArray(R.empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);GLX.calls+=3;
-  // fourrure : coquilles pour les personnages proches
-  if(Q.shells){U=met(P.shell);gl.uniform1f(U.uLayers,Q.shells);gl.enable(gl.CULL_FACE);
-    ARCH.forEach((a,i)=>{const b=R.chars[i][0],m=R.war[i][0];if(!b.n||!m.fn)return;const n=min(b.n,i?2:1);gl.bindVertexArray(m.vao);instAttribs(12,3,b.off,Q.shells);drawMesh(m,n*Q.shells,m.f0,m.fn);instAttribs(12,3,b.off,1)});gl.disable(gl.CULL_FACE)}
   // --- transparences (couleurs prémultipliées, le canal alpha garde la clarté du ciel) ---
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   gl.bindVertexArray(R.pvao);

@@ -64,7 +64,7 @@ const IDN=new Float32Array([1,0,0,0,1,0,0,0,1]);
 (()=>{const o=(b,x,y,z,M=IDN)=>{RF[b]=new Float32Array(M);RO[b]=[x,y,z]},J=REST,j=i=>[J[i*3],J[i*3+1],J[i*3+2]];
   o(BN.hip,...j(0));o(BN.spi,...j(1));o(BN.che,...j(2));o(BN.nec,...j(3));o(BN.hea,...j(4));
   for(const s of[1,-1]){const a=s>0?5:8,l=s>0?11:14,m=new Float32Array(9),d=(p,q)=>[J[q*3]-J[p*3],J[q*3+1]-J[p*3+1],J[q*3+2]-J[p*3+2]];o(s>0?BN.clL:BN.clR,...j(a));
-    limb(m,...d(a,a+1),0,0,-1);o(s>0?BN.uaL:BN.uaR,...j(a),m);limb(m,...d(a+1,a+2),0,0,-1);o(s>0?BN.faL:BN.faR,...j(a+1),m);hand3(m,0,0,1,...d(a+1,a+2));o(s>0?BN.haL:BN.haR,...j(a+2),m);
+    limb(m,...d(a,a+1),0,0,-1);o(s>0?BN.uaL:BN.uaR,...j(a),m);limb(m,...d(a+1,a+2),0,0,-1);o(s>0?BN.faL:BN.faR,...j(a+1),m);o(s>0?BN.twL:BN.twR,...j(a+1),m);hand3(m,0,0,1,...d(a+1,a+2));o(s>0?BN.haL:BN.haR,...j(a+2),m);
     limb(m,...d(l,l+1),0,0,1);o(s>0?BN.thL:BN.thR,...j(l),m);limb(m,...d(l+1,l+2),0,0,1);o(s>0?BN.shL:BN.shR,...j(l+1),m);o(s>0?BN.foL:BN.foR,...j(l+2))}
   o(BN.ca1,0,1.455,-.12);o(BN.ca2,0,1.02,-.17)})();
 function writeBones(K,row,cape){ // cape : [écart1, latéral1, écart2, latéral2]
@@ -75,7 +75,7 @@ function writeBones(K,row,cape){ // cape : [écart1, latéral1, écart2, latéra
     limb(f,j(a+1,0)-j(a,0),j(a+1,1)-j(a,1),j(a+1,2)-j(a,2),p[q],p[q+1],p[q+2]);bone(s?BN.uaR:BN.uaL,f,j(a,0),j(a,1),j(a,2));
     const dx=j(a+2,0)-j(a+1,0),dy=j(a+2,1)-j(a+1,1),dz=j(a+2,2)-j(a+1,2);limb(f,dx,dy,dz,p[q],p[q+1],p[q+2]);bone(s?BN.faR:BN.faL,f,j(a+1,0),j(a+1,1),j(a+1,2));
     if(s)hand3(f,K.w[0],K.w[1],K.w[2],dx,dy,dz);else{const n=K.n;let ux=-n[1]*n[0],uy=1-n[1]*n[1],uz=-n[1]*n[2];if(uy<.1){ux=0;uy=0;uz=1}const k=hypot(ux,uy,uz);K.u[0]=ux/k;K.u[1]=uy/k;K.u[2]=uz/k;hand3(f,-n[2]*uy/k+n[1]*uz/k,-n[0]*uz/k+n[2]*ux/k,-n[1]*ux/k+n[0]*uy/k,dx,dy,dz)}
-    bone(s?BN.haR:BN.haL,f,j(a+2,0),j(a+2,1),j(a+2,2));
+    bone(s?BN.haR:BN.haL,f,j(a+2,0),j(a+2,1),j(a+2,2));limb(f,dx,dy,dz,-f[2],-f[5],-f[8]);bone(s?BN.twR:BN.twL,f,j(a+1,0),j(a+1,1),j(a+1,2));
     limb(f,j(l+1,0)-j(l,0),j(l+1,1)-j(l,1),j(l+1,2)-j(l,2),p[6+q],p[7+q],p[8+q]);bone(s?BN.thR:BN.thL,f,j(l,0),j(l,1),j(l,2));
     limb(f,j(l+2,0)-j(l+1,0),j(l+2,1)-j(l+1,1),j(l+2,2)-j(l+1,2),p[6+q],p[7+q],p[8+q]);bone(s?BN.shR:BN.shL,f,j(l+1,0),j(l+1,1),j(l+1,2));
     if(K.tk<.5)rot3(f,K.fp[s],K.fy[s],0);else{rot3(_a,.5,0,0);const g=new Float32Array(f);mul3(f,g,_a)}bone(s?BN.foR:BN.foL,f,j(l+2,0),j(l+2,1),j(l+2,2))}

@@ -7,9 +7,9 @@ uniform sampler2DArray uDet;uniform sampler2D uNoise;uniform vec4 uMat[40];unifo
 in vec3 vW;in vec3 vN;in vec3 vR;in vec3 vRN;in vec4 vC;in vec4 vI;in vec3 vT;flat in int vM;
 out vec4 o;`;
 const HAIRT=`
-vec3 hairT(float s){return s<.28?vec3(.40,.325,.215):s<.50?vec3(.28,.135,.065):s<.80?vec3(.155,.105,.070):vec3(.33,.32,.31);}
+vec3 hairT(float s){return s<.28?vec3(.36,.245,.140):s<.50?vec3(.26,.125,.060):s<.80?vec3(.130,.088,.058):vec3(.32,.31,.30);}
 `;
-const FS_SURF=HEAD+LIGHT+HAIRT+SURF_IN+`
+const FS_SURF=HEAD+LIGHT+SURF_IN+`
 void main(){
  vec4 m0=uMat[vM*2],m1=uMat[vM*2+1];float tm=floor(vI.y*.1+.01),fl=vI.y-tm*10.; // camp : 1 ennemi, 2 allié
  vec3 N=normalize(vN);
@@ -28,23 +28,10 @@ void main(){
  vec3 p1=dFdx(vW),p2=dFdy(vW),b=cross(p2,N),a=cross(N,p1);
  vec3 T=b*ux.x+a*uy.x,B=b*ux.y+a*uy.y;float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));
  vec2 tn=(t.xy*2.-1.)*m1.x;N=normalize(N+(T*tn.x+B*tn.y)*iv);
- vec3 brin=B*iv;
 #endif
  vec3 alb=vC.rgb*vC.rgb*mix(vec3(1),vT,m1.y)*(.30+1.05*t.w)*pc;
- if(vM==6)alb*=hairT(vI.z);if(vM==2&&vI.w>.5)alb*=.65+.7*fract(vI.z*7.3);
- if(vM==10){float d=length(vec2(abs(vR.x)-.0305,vR.y-1.7115));alb=mix(vec3(.05,.07,.09),vec3(.30,.27,.24),smoothstep(.0052,.0066,d));if(d<.0026)alb=vec3(.005);}
  vec4 nz=texture(uNoise,vR.xy*.9+vR.zz*.7+vI.z);
  vec4 nf=texture(uNoise,vR.zy*2.3+vR.xx*1.7+vI.z*3.);
- if(vI.w>.5&&vM!=10){ // crasse, usure, étoffes jamais neuves
-  float lum=dot(alb,vec3(.3,.59,.11));if(vM==1||vM==2)alb=mix(vec3(lum),alb,tm>.5?.96:.74);
-  if(tm>.5&&tm<1.5){ // l'ennemi : fer noirci, cuir sombre, peinture de guerre
-   if(vM==7||vM==3||vM==9){alb*=vec3(.34,.29,.27);ro=min(ro+.10,1.);}if(vM==4||vM==5)alb*=.55;
-   if(vM==0&&vR.y>1.60&&vR.z>.02){float bd=smoothstep(.034,.022,abs(vR.y-1.708+(nz.r-.5)*.014));alb=mix(alb,vec3(.012,.008,.008),bd*.93);float ch=smoothstep(.011,.006,abs(abs(vR.x)-.042+(nf.r-.5)*.01))*step(vR.y,1.70)*step(1.625,vR.y);alb=mix(alb,vec3(.22,.010,.008),ch*.85);}}
-  float gr=smoothstep(.15,.85,nf.g*.35+nz.g*.35+nf.r*.30);alb*=mix(.66,1.10,gr);ro=clamp(ro+(.5-gr)*.16,.05,1.);
-  if(vM==0)alb=mix(alb,vec3(.10,.065,.045),smoothstep(.55,.85,nf.r*.6+nz.r*.4)*.55);
-  float we=uStorm.y;alb*=1.-.34*we*(1.-me);ro=mix(ro,ro*.52,we);}
- // boue sur le bas du corps, usure
- if(vI.w>.5){float mud=smoothstep(.75,.05,vR.y+(nz.r-.5)*.5)*.8;alb=mix(alb,vec3(.045,.032,.022),mud);ro=mix(ro,.7,mud);me*=1.-mud*.8;}
 #ifdef LOWQ
  if(vM==3||vM==9){ro=max(ro,.60);me*=.80;} // sans relief fin, les mailles ne doivent pas briller comme un miroir
 #endif
@@ -67,10 +54,6 @@ void main(){
  {vec3 e=fwidth(N);ro=sqrt(min(ro*ro+min(dot(e,e)*.35,.30),1.));} // au loin, un relief trop fin devient de la matité au lieu de scintiller
  float sh=shadow(vW,normalize(vN));vec3 Vv=normalize(vW-uCam.xyz);
  vec3 c=lit(vW,N,alb,ro,me,ao,sh,m1.z)+em+(alb*(1.-me*.45)+me*.10)*fireL(vW,N)*ao+mix(vec3(.04),alb,me)*fireS(vW,N,Vv,ro)*ao;
-#ifndef LOWQ
- if(vM==0){float nl=dot(N,uSun.xyz);c+=alb*uSunC.rgb*vec3(.24,.065,.035)*smoothstep(-.45,.05,nl)*smoothstep(.60,.05,nl)*(.35+.65*sh)*ao;} // la lumière traverse un peu la peau
- if(vM==6||vM==5){vec3 H=normalize(uSun.xyz-Vv);float th=dot(brin,H),st=sqrt(max(1.-th*th,0.));c+=uSunC.rgb*sh*ao*(pow(st,90.)*.10+alb*pow(st,18.)*.55)*smoothstep(-.3,.4,dot(N,uSun.xyz));} // reflet le long des mèches
-#endif
  float ex=min(1.,uSunC.r*.45+.25),fk=fl*ex,nv=max(dot(N,normalize(uCam.xyz-vW)),0.);
  if(tm>.5){float ri=pow(1.-nv,2.6)*ex*smoothstep(2.,7.,distance(uCam.xyz,vW));c+=(tm<1.5?vec3(.95,.05,.02)*.21:vec3(.06,.24,.62)*.17)*ri;}
 #ifdef LOWQ
@@ -78,51 +61,6 @@ void main(){
 #endif
  c+=fk*vec3(1.,.62,.38)*pow(1.-nv,fk>.35?2.:4.)*1.6;
  o=vec4(tone(fogIt(c,vW)),0.);}`;
-const SKIN_FN=`
-layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;
-layout(location=3) in uvec4 aB;layout(location=4) in vec4 aWt;
-layout(location=5) in vec4 i0;layout(location=6) in vec4 i1;layout(location=7) in vec4 i2;
-uniform highp sampler2D uBones;
-void skin(vec3 p,vec3 n,out vec3 wp,out vec3 wn){
- int row=int(i1.x+.5);vec4 r0=vec4(0),r1=vec4(0),r2=vec4(0);
- for(int k=0;k<3;k++){float w=aWt[k];int b=int(aB[k])*3;
-  r0+=texelFetch(uBones,ivec2(b,row),0)*w;r1+=texelFetch(uBones,ivec2(b+1,row),0)*w;r2+=texelFetch(uBones,ivec2(b+2,row),0)*w;}
- vec4 q=vec4(p,1.);vec3 l=vec3(dot(r0,q),dot(r1,q),dot(r2,q))*i1.y,m=vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n));
- float c=cos(i0.w),s=sin(i0.w);
- wp=vec3(l.x*c+l.z*s,l.y,l.z*c-l.x*s)+i0.xyz;wn=vec3(m.x*c+m.z*s,m.y,m.z*c-m.x*s);}
-`;
-const VS_SKIN=HEAD+SKIN_FN+`
-#ifdef SHELL
-uniform float uLayers;out float vS;
-#endif
-out vec3 vW,vN,vR,vRN,vT;out vec4 vC,vI;flat out int vM;
-void main(){
- vec3 p=aP;vM=int(aB.w);
-#ifdef SHELL
- float s=(float(gl_InstanceID%int(uLayers))+1.)/uLayers;vS=s;
- float len=vM==5?.055:.02;p+=aN.xyz*len*s;p.y-=len*s*s*.7;
-#endif
- vec3 w,n;skin(p,aN.xyz,w,n);
- vW=w;vN=n;vR=aP;vRN=aN.xyz;vC=vec4(aC.rgb,aN.w);vT=i2.rgb;vI=vec4(i1.z,i1.w,i2.w,1.);
- gl_Position=uVP*vec4(w,1.);}`;
-// Fourrure en coquilles superposées
-const FS_SHELL=HEAD+LIGHT+HAIRT+`
-uniform sampler2D uNoise;in float vS;
-in vec3 vW;in vec3 vN;in vec3 vR;in vec3 vRN;in vec4 vC;in vec4 vI;in vec3 vT;flat in int vM;out vec4 o;
-void main(){
- vec3 an=abs(vRN);vec2 uv=an.x>an.z?vR.zy:vR.xy;if(an.y>max(an.x,an.z)*1.25)uv=vR.xz;
- float k=vM==5?1.:1.6;
- float a=texture(uNoise,uv*k*vec2(1.5,.95)).a,cl=texture(uNoise,uv*2.3).g;
- float h=a*.75+cl*.45;if(h<vS*.95+.12)discard;
- vec3 N=normalize(normalize(vN)+(vec3(a,cl,.5)-.5)*.5);
- vec3 alb=vC.rgb*vC.rgb*mix(.25,1.15,vS)*(.55+.75*cl);
- if(vM==6)alb*=hairT(vI.z);
- alb=mix(alb,vec3(.075,.005,.003),smoothstep(.45,.7,vI.x*1.2-cl*.5));
- float sh=shadow(vW,normalize(vN));
- vec3 c=lit(vW,N,alb,.75,0.,vC.a*mix(.35,1.,vS),sh,.45)+alb*fireL(vW,N);
- vec3 V=normalize(uCam.xyz-vW);c+=uSunC.rgb*alb*pow(1.-max(dot(normalize(vN),V),0.),2.)*sh*.45*vS;
- o=vec4(tone(fogIt(c,vW)),0.);}`;
-const VS_SKIN_SH=HEAD+SKIN_FN+`uniform mat4 uOVP;void main(){vec3 w,n;skin(aP,aN.xyz,w,n);gl_Position=uOVP*vec4(w,1.);}`;
 const FS_NONE=`#version 300 es
 precision mediump float;void main(){}`;
 const RIGID_IN=`

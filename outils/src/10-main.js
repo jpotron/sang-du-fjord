@@ -116,7 +116,7 @@ function step(real){  // une étape de simulation
   const C=R.Q.caps[2];let nd=0;for(let i=G.L.length-1;i>=0;i--){const e=G.L[i];if(e.gone){freeF(e);continue}if(e.dead&&!e.isPlayer&&(++nd>C||e.sink)){e.sink=(e.sink||0)+dt;e.gy-=dt*.35;e.frozen=true;if(e.sink>1.4)freeF(e)}}
   for(const e of G.L)if(!e.frozen)e.animate(e===P||e===P.hold?dp:dt);
   partsTick(dt);ambiance(real,dt);return dt}
-function draw(real,dt){L0N=0;const c=G.cam,P=G.P;for(const a of R.chars)for(const b of a)b.n=0;for(const b of R.shad)b.n=0;for(const k in R.rigid)R.rigid[k].n=0;R.marks.n=0;
+function draw(real,dt){L0N=0;const c=G.cam,P=G.P;for(const a of R.chars)for(const b of a)b.n=0;for(const b of R.shad)b.n=0;for(const b of R.shadL)b.n=0;for(const k in R.rigid)R.rigid[k].n=0;R.marks.n=0;
   cameraTick(real);const fx=c.tx-c.x,fz=c.tz-c.z,fl=1/hypot(fx,fz),px=G.push;px.fill(0);
   const L=G.L.slice().sort((a,b)=>(a.isPlayer?-1:hypot(a.x-c.x,a.z-c.z))-(b.isPlayer?-1:hypot(b.x-c.x,b.z-c.z)));let k=0;
   for(const e of L){if(k<8&&!e.dead){px[k*4]=e.x;px[k*4+1]=e.z;px[k*4+2]=.75;px[k*4+3]=e.h>.3?0:.85;k++}
@@ -139,26 +139,16 @@ function frame(t){requestAnimationFrame(frame);if(G.manual)return;const tic=cad.
   const ms=lastT?min(tic*1000,1000):16;lastT=t;const real=clamp(ms/1000,.001,.05);if(G.state==='pause')return;
   const dt=step(real);draw(real,dt);if(G.state!=='menu'&&!document.hidden){const e=cad.image(ms,R.scale);if(e){R.scale=e;resize()}}UI.hud(real);audioTick(G.state==='menu'?'menu':G.state==='gagne'||G.state==='perdu'?'fin':G.jarl&&!G.jarl.dead?'chef':'combat',G.slowV)}
 // ---- chargement ----
-function unpackWarriors(buf){const h=new Uint32Array(buf,0,2),hd=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,h[0])));let o=8+h[0];o+=(4-o%4)%4;const base=o;
-  return hd.map(a=>a.map(m=>{const n=m.n,p=new Int16Array(buf,base+m.o,n*3),q=new Uint8Array(buf,base+m.o+n*6,n*16),out=new ArrayBuffer(n*VSIZE),f=new Float32Array(out),u=new Uint8Array(out);
-    for(let i=0;i<n;i++){f[i*7]=p[i*3]/12000;f[i*7+1]=p[i*3+1]/12000;f[i*7+2]=p[i*3+2]/12000;u.set(q.subarray(i*16,i*16+16),i*28+12)}
-    return uploadRaw(out,new Uint16Array(buf,base+m.io,m.ni),n,m.f0,m.fn)}))}
-function packWarriors(W){const hd=[];let o=0;const ch=[];for(const a of W){hd.push(a.map(G_=>{const n=G_.n,I=G_.I.concat(G_.F),p=new Int16Array(n*3),q=new Uint8Array(n*16),s=new Int8Array(q.buffer);for(let i=0;i<n*3;i++)p[i]=round(G_.P[i]*12000);
-      for(let i=0;i<n;i++)for(let k=0;k<4;k++){s[i*16+k]=round(clamp(G_.N[i*4+k],-1,1)*127);q[i*16+4+k]=clamp(G_.C[i*4+k])*255;q[i*16+8+k]=G_.B[i*4+k];q[i*16+12+k]=clamp(G_.W[i*4+k])*255}
-      const m={n,o,io:o+n*22,ni:I.length,f0:G_.I.length,fn:G_.F.length};ch.push([o,new Uint8Array(p.buffer)],[o+n*6,q],[m.io,new Uint8Array(new Uint16Array(I).buffer)]);o=m.io+I.length*2;o+=(4-o%4)%4;return m}))}
-  const j=new TextEncoder().encode(JSON.stringify(hd));let b=8+j.length;b+=(4-b%4)%4;const out=new Uint8Array(b+o);new Uint32Array(out.buffer,0,2).set([j.length,1]);out.set(j,8);for(const[q,d]of ch)out.set(d,b+q);return out}
+// octets d'un fichier .bin ; là où les .bin ne sont pas servis (page d'aperçu), le même contenu écrit en texte dans un .json
+async function octets(n){const r=await fetch(n+'.bin').catch(()=>null);if(r&&r.ok)return r.arrayBuffer();const j=await fetch(n+'.json');if(!j.ok)throw Error('Fichier manquant : '+n+'.bin');const b=atob((await j.json()).b),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
 async function load(){const bar=v=>{$('#jauge').style.transform=`scaleX(${v})`},pauseT=()=>new Promise(r=>setTimeout(r,0));
   buildPrograms();bar(.05);await pauseT();initTargets();R.noise=noiseTexture();for(const p of detailTexture()){bar(.05+p*.15);await pauseT()}
-  const sons=fetch('donnees/sons.bin').then(r=>r.ok?r.arrayBuffer():0).then(b=>{if(b)lireSons(b)}).catch(()=>{});
-  let W=null;try{const r=await fetch('donnees/guerriers.bin');if(r.ok){const b=await r.arrayBuffer();if(b.byteLength>1e5)W=unpackWarriors(b)}}catch(e){}
-  if(!W){W=[];$('#chargeT').textContent='Sculpture des guerriers…';for(let i=0;i<ARCH.length;i++){const g=buildWarrior(ARCH[i]);let r,k=0;while(!(r=g.next()).done){bar(.2+.45*(i+min(k++/7,1))/5);await pauseT()}W.push(r.value.map(q=>q.upload()))}}
-  R.war=W;bar(.66);$('#chargeT').textContent='Le fjord, les armes, les cris…';await pauseT();const wg=weaponGeos();R.wm={};for(const k in wg)R.wm[k]=wg[k].upload();const sc=scenery();R.near=sc.near.upload();R.far=sc.far.upload();bar(.74);await pauseT();
+  const sons=octets('donnees/sons').then(lireSons).catch(()=>{});
+  {const z=await octets('donnees/hommes'),h=lireHommes(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());R.war=h.hommes;while(R.war.length<ARCH.length)R.war.push(R.war[0]);R.armes=h.armes}bar(.35);await pauseT();await chargeHommes(v=>bar(.35+.3*v));
+  bar(.66);$('#chargeT').textContent='Le fjord, les armes, les cris…';await pauseT();const wg=weaponGeos();R.wm={};for(const k in wg)R.wm[k]=wg[k].upload();const sc=scenery();R.near=sc.near.upload();R.far=sc.far.upload();bar(.74);await pauseT();
   R.pinsD=sc.pins;R.terr=terrainMesh();R.mount=mountainMesh(!R.Q.low);R.grass=grassMesh(R.Q.grass);R.water=simpleVAO(new Float32Array([-1400,-900,-38,-900,-1400,900,-38,900]),2);bar(.8);await pauseT();
   await chargePhotos(v=>bar(.8+.06*v));await sons;let k=0;for(const _ of synthAll()){bar(.86+.06*min(1,k++/12));await pauseT()}for(let i=0;i<GLX.progs.length;i++){finish(GLX.progs[i]);if(i%4===3){bar(.92+.08*i/GLX.progs.length);await pauseT()}}R.pins=sapins(R.pinsD,R.Q);R.e.pret();resize();
   makeCrowd();R.preset=PRESETS[G.selB||0];resetWorld();newPlayer();setupMenu();G.state='menu';G.ready=true;bar(1);UI.show('menu');lastT=performance.now();requestAnimationFrame(frame)}
-function uploadRaw(buf,idx,n,f0,fn){const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,buf,gl.STATIC_DRAW);
-  gl.vertexAttribPointer(0,3,gl.FLOAT,false,VSIZE,0);gl.vertexAttribPointer(1,4,gl.BYTE,true,VSIZE,12);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,VSIZE,16);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,VSIZE,20);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,VSIZE,24);for(let i=0;i<5;i++)gl.enableVertexAttribArray(i);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);gl.bindVertexArray(null);return{vao,n:idx.length,it:gl.UNSIGNED_SHORT,is:2,f0,fn,verts:n}}
 if('serviceWorker'in navigator&&location.hostname.endsWith('.github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 majour({ou:$('#menu .liens').parentNode,libre:()=>document.body.dataset.s==='menu'});
 if(!gl){$('#erreur').hidden=false;$('#erreur p').textContent='Ce navigateur ne propose pas WebGL2, nécessaire au moteur 3D.'}

@@ -1,15 +1,14 @@
-# Icônes du jeu et de l'application à partir des trois photos prises par outils/logo.js (serrée, moyenne, large), en PNG carrés de 1024 px.
-# usage : python3 outils/logo.py serree.png moyenne.png large.png
+# python3 outils/logo.py serree.png moyenne.png large.png  (photos faites par outils/logo.js) -> icones/, image de l'application Android, vignette du catalogue si son dossier est à côté
 import sys, os, cv2, numpy as np
-R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); A = os.path.join(R, 'android', 'res', 'drawable-nodpi'); I = os.path.join(R, 'icones')
-NOIR, GAIN, GAMMA, COULEUR, CONTRASTE, SANG = .03, 1.14, .93, 1.06, .50, 1
-def eclat(im):   # un peu plus de lumière et de couleur : l'icône est petite et doit se lire de loin
-    f = im.astype(np.float32) / 255; f = np.clip((f - NOIR) * GAIN, 0, 1) ** GAMMA; g = f @ np.float32([.114, .587, .299]); g = g[..., None]; f = np.clip(g + (f - g) * COULEUR, 0, 1)
-    if SANG < 1:   # taches rouges adoucies
-        r = np.clip((f[..., 2:] - np.maximum(f[..., 1:2], f[..., :1]) * 1.28) * 9, 0, 1) * (np.abs(f[..., 1:2] - f[..., :1]) < .10); r = cv2.GaussianBlur(r.astype(np.float32), (0, 0), 1.5)[..., None]; h = f @ np.float32([.114, .587, .299]); brun = h[..., None] * np.float32([.72, .84, 1.12]); f = f * (1 - r * (1 - SANG)) + brun * r * (1 - SANG)
-    s = f * f * (3 - 2 * f); return np.clip((f * (1 - CONTRASTE) + s * CONTRASTE) * 255, 0, 255).astype(np.uint8)
-def taille(im, n):   # réduction propre, puis netteté
-    p = cv2.resize(im, (n, n), interpolation=cv2.INTER_AREA); b = cv2.GaussianBlur(p, (0, 0), .8); return cv2.addWeighted(p, 1.45, b, -.45, 0)
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def eclat(a): # un peu plus de contraste et de netteté : l'icône se regarde en petit
+    f = a.astype('f4') / 255; g = f.mean(2, keepdims=True); f = g + (f - g) * 1.08; f = np.clip((f - .025) * 1.12, 0, 1) ** .92; f = f * f * (3 - 2 * f) * .35 + f * .65
+    h, w = f.shape[:2]; y, x = np.mgrid[0:h, 0:w]; v = 1 - .30 * np.clip(np.hypot(x / w - .5, y / h - .45) * 1.5 - .35, 0, 1)[..., None] ** 1.4; return np.clip(f * v * 255, 0, 255).astype(np.uint8)
+def taille(a, n):
+    b = cv2.resize(a, (n, n), interpolation=cv2.INTER_AREA); f = cv2.GaussianBlur(b, (0, 0), .8); return cv2.addWeighted(b, 1.45, f, -.45, 0)
 if __name__ == '__main__':
-    s, m, l = (eclat(cv2.imread(f)) for f in sys.argv[1:4]); w = lambda d, n, im: cv2.imwrite(os.path.join(d, n), im, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-    w(I, 'icone-192.png', taille(s, 192)); w(I, 'icone-512.png', taille(s, 512)); w(I, 'icone-masque-512.png', taille(m, 512)); w(A, 'scene.png', taille(l, 432)); print('icônes faites')
+    s, m, l = [eclat(cv2.imread(f)) for f in sys.argv[1:4]]; I = R + '/icones/'
+    cv2.imwrite(I + 'icone-192.png', taille(s, 192)); cv2.imwrite(I + 'icone-512.png', taille(s, 512)); cv2.imwrite(I + 'icone-masque-512.png', taille(m, 512)); cv2.imwrite(R + '/android/res/drawable-nodpi/scene.png', taille(l, 432))
+    for c in ('/../Catalogue de jeux/icones/', '/../mes-jeux/icones/'):
+        if os.path.isdir(R + c): cv2.imwrite(R + c + 'sang.webp', taille(s, 384), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    print('icônes faites')

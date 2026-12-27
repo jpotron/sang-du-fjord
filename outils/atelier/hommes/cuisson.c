@@ -1,0 +1,9 @@
+// Cuisson des textures et aperçu rapide (compilé tout seul par corps.py)
+#include <math.h>
+// dessin de triangles dans une image (cuisson des textures) : attributs interpolés, bords élargis ensuite
+void cuire(int W,int H,int nt,int*T,float*uv,int na,float*A,float*img,unsigned char*pris){
+ for(int t=0;t<nt;t++){int*i=T+3*t;float x[3],y[3];for(int k=0;k<3;k++){x[k]=uv[2*i[k]]*W-.5f;y[k]=uv[2*i[k]+1]*H-.5f;}float d=(x[1]-x[0])*(y[2]-y[0])-(x[2]-x[0])*(y[1]-y[0]);if(fabsf(d)<1e-9f)continue;int x0=floorf(fminf(x[0],fminf(x[1],x[2]))),x1=ceilf(fmaxf(x[0],fmaxf(x[1],x[2]))),y0=floorf(fminf(y[0],fminf(y[1],y[2]))),y1=ceilf(fmaxf(y[0],fmaxf(y[1],y[2])));if(x0<0)x0=0;if(y0<0)y0=0;if(x1>=W)x1=W-1;if(y1>=H)y1=H-1;
+  for(int j=y0;j<=y1;j++)for(int q=x0;q<=x1;q++){float b=((q-x[0])*(y[2]-y[0])-(x[2]-x[0])*(j-y[0]))/d,c=((x[1]-x[0])*(j-y[0])-(q-x[0])*(y[1]-y[0]))/d,a=1-b-c;if(a<-1e-4f||b<-1e-4f||c<-1e-4f)continue;long o=(long)j*W+q;pris[o]=1;for(int k=0;k<na;k++)img[o*na+k]=a*A[(long)i[0]*na+k]+b*A[(long)i[1]*na+k]+c*A[(long)i[2]*na+k];}}}
+// aperçu : tampon de profondeur, une couleur par sommet
+void rendu(int W,int H,int n,float*S,float*C,int nt,int*T,float*img,float*z){for(int t=0;t<nt;t++){int*i=T+3*t;float*a=S+3*i[0],*b=S+3*i[1],*c=S+3*i[2];float d=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(fabsf(d)<1e-9f)continue;int x0=fmaxf(0,floorf(fminf(a[0],fminf(b[0],c[0])))),x1=fminf(W-1,ceilf(fmaxf(a[0],fmaxf(b[0],c[0])))),y0=fmaxf(0,floorf(fminf(a[1],fminf(b[1],c[1])))),y1=fminf(H-1,ceilf(fmaxf(a[1],fmaxf(b[1],c[1]))));
+ for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){float u=((x-a[0])*(c[1]-a[1])-(c[0]-a[0])*(y-a[1]))/d,v=((b[0]-a[0])*(y-a[1])-(x-a[0])*(b[1]-a[1]))/d,w=1-u-v;if(u<0||v<0||w<0)continue;float Z=w*a[2]+u*b[2]+v*c[2];long o=(long)y*W+x;if(Z>z[o]){z[o]=Z;for(int k=0;k<3;k++)img[o*3+k]=w*C[i[0]*3+k]+u*C[i[1]*3+k]+v*C[i[2]*3+k];}}}}

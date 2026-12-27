@@ -156,7 +156,7 @@ function program(vs,fs,defs=''){
   gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);
   const o={p,a,b,u:{},ready:false};GLX.progs.push(o);return o}
 // de 0 à 7 : prises à tour de rôle par les étapes du moteur commun ; au-delà : posées une fois pour toutes
-const UNITS={uEnv:2,uCiel:3,uAvant:4,uProfA:5,uMon:6,uMonN:7,uNoise:8,uDet:9,uBones:10,uBlood:11,uOmS:12,uOmH:13,uOmB:14,uOmD:15,uBra:0,uBraN:1};
+const UNITS={uEnv:2,uCiel:3,uAvant:4,uProfA:5,uMon:6,uMonN:7,uNoise:8,uDet:9,uBones:10,uBlood:11,uOmS:12,uOmH:13,uOmB:14,uOmD:15,uBra:0,uBraN:1,uHc:16,uHd:17,uPc:18,uPd:19};
 function finish(o){
   if(!gl.getProgramParameter(o.p,gl.LINK_STATUS))
     throw new Error('Shader : '+(gl.getShaderInfoLog(o.a)||'')+(gl.getShaderInfoLog(o.b)||'')+(gl.getProgramInfoLog(o.p)||''));
